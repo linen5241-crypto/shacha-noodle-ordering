@@ -9,7 +9,7 @@
   box-sizing: border-box;
   /* 底部留出固定操作条的空间 */
   padding: var(--sp-4) var(--sp-4) 200rpx;
-  background: var(--bg);
+  background: var(--paper);
 }
 
 .card {
@@ -24,8 +24,8 @@
 .head-card {
   padding: var(--sp-5) var(--sp-4);
   margin-bottom: var(--sp-4);
-  background: var(--brand-soft);
-  border: 1rpx solid var(--brand-line);
+  background: var(--accent-soft);
+  border: 1rpx solid var(--accent-line);
   border-radius: var(--r-lg);
   box-shadow: none;
 }
@@ -50,9 +50,9 @@
 
 /* ---------- 分段标题 ---------- */
 .section-title {
-  padding-left: var(--sp-2);
-  border-left: 6rpx solid var(--brand);
   line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.2rpx;
 }
 
 /* ---------- 商品明细 ---------- */
@@ -133,7 +133,7 @@
   font-variant-numeric: tabular-nums;
 }
 .points {
-  color: var(--brand);
+  color: var(--accent);
   font-size: var(--fs-xl);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

@@ -3,10 +3,10 @@
     <view class="section-title">取餐方式</view>
     <view class="type-row">
       <view class="type-btn {{fulfillmentType==='delivery'?'active':''}}" data-type="delivery" bindtap="onTypeChange">
-        <text class="type-emoji">🛵</text><text>外卖配送</text>
+        <image class="ic type-emoji" src="/images/icons/box.png" mode="aspectFit" /><text>外卖配送</text>
       </view>
       <view class="type-btn {{fulfillmentType==='pickup'?'active':''}}" data-type="pickup" bindtap="onTypeChange">
-        <text class="type-emoji">🏪</text><text>到店自取</text>
+        <image class="ic type-emoji" src="/images/icons/store.png" mode="aspectFit" /><text>到店自取</text>
       </view>
     </view>
   </view>

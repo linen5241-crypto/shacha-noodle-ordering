@@ -25,7 +25,7 @@
     <view style="height:160rpx;"></view>
   </block>
   <view wx:else class="empty-cart">
-    <text class="empty-emoji">🛒</text>
+    <view class="empty-emoji"><image class="ic" src="/images/icons/cart.png" mode="aspectFit" /></view>
     <text class="empty-txt">购物车还是空的</text>
     <view class="btn-primary empty-btn" bindtap="onGoHome">去点单</view>
   </view>

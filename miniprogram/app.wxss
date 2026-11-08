@@ -1,40 +1,43 @@
 /* ==========================================================================
-   沙茶面点单 · 设计系统
-   参考古茗点单的信息密度与层次：绿色主色、胶囊控件、卡片化、底部悬浮操作条。
-   所有页面只从这里的 token 取色/取距，不在页面内写死颜色。
+   沙茶面点单 · 设计系统 v2
+   方向：暖纸底 + 墨色文字 + 古铜色点缀（brass）。
+   暖食类目比薄荷绿更合适；克制用色，强调留给价格和选中态。
+   所有页面只从这里取 token，不在页面里写死颜色。
    ========================================================================== */
 
 page {
-  /* 品牌色 */
-  --brand: #00A85A;
-  --brand-dark: #008C4A;
-  --brand-soft: #E8F7EE;
-  --brand-line: #C9EBD8;
-
-  /* 文字 */
-  --ink: #14181D;
-  --ink-2: #4A5259;
-  --ink-3: #8A9098;
-  --ink-4: #B9BEC4;
-
-  /* 面与线 */
-  --bg: #F4F6F5;
+  /* 面与线 —— 暖纸 */
+  --paper: #F7F4EC;
   --surface: #FFFFFF;
-  --line: #EDEFF0;
-  --line-2: #F6F7F8;
+  --surface-2: #F2EEE4;
+  --line: #E7E1D3;
+  --line-2: #F2EDE2;
 
-  /* 强调 */
-  --price: #FF3B30;
-  --warn: #FF9500;
-  --warn-soft: #FFF6E5;
-  --info: #2F7BFF;
-  --info-soft: #EAF2FF;
+  /* 文字 —— 暖墨 */
+  --ink: #1C1A15;
+  --ink-2: #55514A;
+  --ink-3: #7A756B;
+  --ink-4: #ADA79A;
+
+  /* 点缀 —— 古铜 */
+  --accent: #B87500;
+  --accent-deep: #8F5A00;
+  --accent-ink: #6B4300;
+  --accent-soft: #FCF2E0;
+  --accent-line: #EBD3A8;
+
+  /* 语义色 */
+  --price: #B4472A;
+  --warn: #B26A00;
+  --warn-soft: #FBF0DC;
+  --info: #2F6E7E;
+  --info-soft: #E7F0F2;
 
   /* 圆角 */
   --r-sm: 8rpx;
   --r-md: 16rpx;
-  --r-lg: 24rpx;
-  --r-xl: 32rpx;
+  --r-lg: 20rpx;
+  --r-xl: 28rpx;
   --r-pill: 999rpx;
 
   /* 间距 */
@@ -45,9 +48,9 @@ page {
   --sp-5: 32rpx;
   --sp-6: 40rpx;
 
-  /* 阴影 */
-  --shadow-card: 0 2rpx 16rpx rgba(20, 24, 29, 0.05);
-  --shadow-float: 0 8rpx 32rpx rgba(20, 24, 29, 0.14);
+  /* 阴影 —— 有偏移和柔和模糊 */
+  --shadow-card: 0 2rpx 10rpx rgba(60, 52, 34, 0.05);
+  --shadow-float: 0 10rpx 32rpx rgba(60, 52, 34, 0.16);
 
   /* 字号 */
   --fs-xs: 22rpx;
@@ -55,9 +58,9 @@ page {
   --fs-md: 28rpx;
   --fs-lg: 32rpx;
   --fs-xl: 40rpx;
-  --fs-2xl: 48rpx;
+  --fs-2xl: 52rpx;
 
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
   font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
   font-size: var(--fs-md);
@@ -67,9 +70,18 @@ page {
 /* 页面容器 */
 .container { padding: var(--sp-4); }
 
+/* ---------- 图标 ----------
+   注意：WXSS 的 background-image 不支持本地路径，图标一律用 <image> 标签。 */
+.ic {
+  width: 32rpx;
+  height: 32rpx;
+  flex: none;
+  display: block;
+}
+
 /* ---------- 按钮 ---------- */
 .btn-primary {
-  background: var(--brand);
+  background: var(--ink);
   color: #fff;
   border-radius: var(--r-pill);
   text-align: center;
@@ -79,32 +91,32 @@ page {
   letter-spacing: 0.5rpx;
   transition: transform 0.12s ease, opacity 0.12s ease;
 }
-.btn-primary:active { transform: scale(0.985); opacity: 0.92; }
+.btn-primary:active { transform: scale(0.985); opacity: 0.9; }
 .btn-primary:disabled { background: var(--ink-4); }
 
 .btn-ghost {
   background: transparent;
-  color: var(--brand);
-  border: 1rpx solid var(--brand-line);
+  color: var(--ink-2);
+  border: 1rpx solid var(--line);
   border-radius: var(--r-pill);
   text-align: center;
   padding: 18rpx 32rpx;
   font-size: var(--fs-md);
   font-weight: 500;
 }
-.btn-ghost:active { background: var(--brand-soft); }
+.btn-ghost:active { background: var(--surface-2); }
 
 .btn-danger {
   background: var(--surface);
   color: var(--price);
-  border: 1rpx solid #FFD9D6;
+  border: 1rpx solid #E8CFC8;
   border-radius: var(--r-pill);
   text-align: center;
   padding: 24rpx;
   font-size: var(--fs-lg);
   font-weight: 500;
 }
-.btn-danger:active { background: #FFF3F2; }
+.btn-danger:active { background: #FBF1EE; }
 
 /* ---------- 卡片 ---------- */
 .card {
@@ -116,18 +128,19 @@ page {
 }
 
 /* ---------- 通用 ---------- */
-.price {
-  color: var(--ink);
-  font-weight: 700;
-}
+.price { color: var(--ink); font-weight: 700; }
 .muted { color: var(--ink-3); font-size: var(--fs-sm); }
 .flex-row { display: flex; flex-direction: row; align-items: center; }
 .flex-between { display: flex; flex-direction: row; justify-content: space-between; align-items: center; }
-.section-title { font-size: var(--fs-lg); font-weight: 600; margin-bottom: var(--sp-3); color: var(--ink); }
-.link { color: var(--brand); font-size: var(--fs-sm); text-align: right; margin-top: 8rpx; }
+.section-title {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  margin-bottom: var(--sp-3);
+  color: var(--ink);
+  letter-spacing: -0.2rpx;
+}
+.link { color: var(--accent-deep); font-size: var(--fs-sm); text-align: right; margin-top: 8rpx; }
 .empty { text-align: center; padding: 100rpx 0; color: var(--ink-3); font-size: var(--fs-md); }
-
-/* 划线原价 */
 .price-old {
   color: var(--ink-4);
   font-size: var(--fs-sm);
@@ -135,8 +148,9 @@ page {
   margin-left: 8rpx;
   font-weight: 400;
 }
+.num { font-variant-numeric: tabular-nums; }
 
-/* ---------- 胶囊标签 ---------- */
+/* ---------- 标签 ---------- */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -145,17 +159,17 @@ page {
   font-size: var(--fs-xs);
   line-height: 1.5;
   color: var(--ink-2);
-  background: var(--line-2);
+  background: var(--surface-2);
 }
-.chip-brand { color: var(--brand-dark); background: var(--brand-soft); }
-.chip-warn { color: #B26A00; background: var(--warn-soft); }
-.chip-price { color: var(--price); background: #FFF0EF; }
+.chip-brand { color: var(--accent-deep); background: var(--accent-soft); }
+.chip-warn { color: #8A5300; background: var(--warn-soft); }
+.chip-price { color: var(--price); background: #FBF1EE; }
 .chip-line { color: var(--ink-3); background: transparent; border: 1rpx solid var(--line); }
 
-/* ---------- 分段控件（自取 / 外卖） ---------- */
+/* ---------- 分段控件 ---------- */
 .segmented {
   display: flex;
-  background: var(--line-2);
+  background: var(--surface-2);
   border-radius: var(--r-pill);
   padding: 4rpx;
 }
@@ -164,7 +178,7 @@ page {
   text-align: center;
   padding: 14rpx 0;
   font-size: var(--fs-md);
-  color: var(--ink-2);
+  color: var(--ink-3);
   border-radius: var(--r-pill);
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -172,10 +186,10 @@ page {
   background: var(--surface);
   color: var(--ink);
   font-weight: 600;
-  box-shadow: 0 1rpx 6rpx rgba(20, 24, 29, 0.08);
+  box-shadow: 0 1rpx 6rpx rgba(60, 52, 34, 0.08);
 }
 
-/* ---------- 取餐方式（大双栏，结算页沿用） ---------- */
+/* ---------- 取餐方式 ---------- */
 .type-row { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .type-btn {
   flex: 1;
@@ -189,9 +203,9 @@ page {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .type-btn.active {
-  border-color: var(--brand);
-  color: var(--brand-dark);
-  background: var(--brand-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+  background: var(--accent-soft);
   font-weight: 600;
 }
 
@@ -205,7 +219,7 @@ page {
   color: var(--ink);
 }
 .textarea { min-height: 140rpx; resize: none; }
-.input-focus { border-color: var(--brand); }
+.input-focus { border-color: var(--accent); }
 
 /* ---------- 状态徽章 ---------- */
 .status {
@@ -215,35 +229,35 @@ page {
   font-weight: 600;
   white-space: nowrap;
 }
-.status-pending { color: #B26A00; background: var(--warn-soft); }
-.status-unpaid { color: #B26A00; background: var(--warn-soft); }
-.status-paid { color: var(--info); background: var(--info-soft); }
-.status-accepted { color: var(--info); background: var(--info-soft); }
-.status-preparing { color: #B26A00; background: var(--warn-soft); }
-.status-ready { color: var(--brand-dark); background: var(--brand-soft); }
+.status-pending { color: #8A5300; background: var(--warn-soft); }
+.status-unpaid { color: #8A5300; background: var(--warn-soft); }
+.status-paid { color: var(--accent-deep); background: var(--accent-soft); }
+.status-accepted { color: var(--accent-deep); background: var(--accent-soft); }
+.status-preparing { color: #8A5300; background: var(--warn-soft); }
+.status-ready { color: var(--accent-deep); background: var(--accent-soft); }
 .status-delivering { color: var(--info); background: var(--info-soft); }
-.status-completed { color: var(--ink-3); background: var(--line-2); }
-.status-cancelled { color: var(--ink-3); background: var(--line-2); }
-.status-refund_pending { color: var(--price); background: #FFF0EF; }
+.status-completed { color: var(--ink-3); background: var(--surface-2); }
+.status-cancelled { color: var(--ink-3); background: var(--surface-2); }
+.status-refund_pending { color: var(--price); background: #FBF1EE; }
 
 /* ---------- 顶部标签页 ---------- */
 .tabs {
   white-space: nowrap;
   padding: 0 var(--sp-4);
-  background: var(--surface);
+  background: var(--paper);
 }
 .tab {
   display: inline-block;
   padding: 20rpx 8rpx;
   margin-right: var(--sp-5);
   font-size: var(--fs-md);
-  color: var(--ink-2);
+  color: var(--ink-3);
   border-bottom: 4rpx solid transparent;
 }
-.tab.active { color: var(--ink); border-bottom-color: var(--brand); font-weight: 600; }
+.tab.active { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
 
 /* ---------- 头像 / 用户 ---------- */
-.avatar { width: 120rpx; height: 120rpx; border-radius: 50%; background: var(--line-2); }
+.avatar { width: 120rpx; height: 120rpx; border-radius: 50%; background: var(--surface-2); }
 .user-card { display: flex; align-items: center; padding: var(--sp-4); }
 .user-info { flex: 1; margin-left: var(--sp-4); }
 .nickname { font-size: var(--fs-lg); font-weight: 600; }
@@ -260,7 +274,6 @@ page {
   color: var(--ink);
 }
 .menu-item:last-child { border-bottom: none; }
-.menu-item .arrow { color: var(--ink-4); font-size: var(--fs-md); }
 
 /* ---------- 数量控制 ---------- */
 .qty-ctrl { display: flex; align-items: center; gap: var(--sp-2); }
@@ -269,18 +282,18 @@ page {
   height: 48rpx;
   line-height: 44rpx;
   text-align: center;
-  background: var(--line-2);
+  background: var(--surface-2);
   color: var(--ink-2);
   border-radius: 50%;
   font-size: var(--fs-lg);
   font-weight: 600;
 }
 .qty-btn:active { background: var(--line); }
-.qty-num { font-size: var(--fs-md); min-width: 40rpx; text-align: center; font-weight: 600; color: var(--ink); }
+.qty-num { font-size: var(--fs-md); min-width: 40rpx; text-align: center; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .del { color: var(--ink-4); font-size: var(--fs-lg); }
 
 /* ---------- 地址动作 ---------- */
-.addr-actions text { margin-left: var(--sp-4); color: var(--brand); font-size: var(--fs-sm); }
+.addr-actions text { margin-left: var(--sp-4); color: var(--accent-deep); font-size: var(--fs-sm); }
 
 /* ---------- 选择器 ---------- */
 .picker-val { font-size: var(--fs-sm); color: var(--ink-2); }
@@ -294,7 +307,7 @@ page {
 .modal-mask {
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(20, 24, 29, 0.45);
+  background: rgba(28, 26, 21, 0.45);
   z-index: 100;
 }
 .spec-modal {
@@ -305,9 +318,9 @@ page {
   z-index: 101;
   padding: var(--sp-5) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
   max-height: 76vh;
-  box-shadow: 0 -8rpx 40rpx rgba(20, 24, 29, 0.12);
+  box-shadow: 0 -8rpx 40rpx rgba(60, 52, 34, 0.14);
 }
-.modal-title { font-size: 36rpx; font-weight: 700; margin-bottom: var(--sp-2); color: var(--ink); }
+.modal-title { font-size: 36rpx; font-weight: 700; margin-bottom: var(--sp-2); color: var(--ink); letter-spacing: -0.3rpx; }
 .modal-body { max-height: 50vh; }
 .spec-group { margin-bottom: var(--sp-4); }
 .spec-name { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); display: block; margin-bottom: var(--sp-2); }
@@ -322,9 +335,9 @@ page {
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .spec-opt.active {
-  border-color: var(--brand);
-  color: var(--brand-dark);
-  background: var(--brand-soft);
+  border-color: var(--accent);
+  color: var(--accent-deep);
+  background: var(--accent-soft);
   font-weight: 600;
 }
 .modal-footer {
@@ -335,9 +348,9 @@ page {
   padding-top: var(--sp-4);
   border-top: 1rpx solid var(--line-2);
 }
-.modal-price { font-size: 44rpx; color: var(--price); font-weight: 700; }
+.modal-price { font-size: 44rpx; color: var(--price); font-weight: 700; font-variant-numeric: tabular-nums; }
 .modal-btn {
-  background: var(--brand);
+  background: var(--ink);
   color: #fff;
   padding: 18rpx 48rpx;
   border-radius: var(--r-pill);
@@ -347,7 +360,7 @@ page {
 }
 .modal-btn:active { transform: scale(0.97); }
 
-/* ---------- 确认弹窗（通用） ---------- */
+/* ---------- 确认弹窗 ---------- */
 .confirm-modal {
   position: fixed;
   left: 60rpx; right: 60rpx;
@@ -369,10 +382,10 @@ page {
   border-radius: var(--r-pill);
   font-size: var(--fs-md);
   font-weight: 600;
-  background: var(--line-2);
+  background: var(--surface-2);
   color: var(--ink-2);
 }
-.confirm-btn.ok { background: var(--brand); color: #fff; }
+.confirm-btn.ok { background: var(--ink); color: #fff; }
 .confirm-btn:active { opacity: 0.9; }
 
 /* ---------- 底部固定操作条 ---------- */
@@ -388,6 +401,4 @@ page {
   z-index: 20;
 }
 .action-bar-fill { flex: 1; }
-
-/* 底部条占位，避免内容被遮 */
 .bar-spacer { height: 140rpx; }

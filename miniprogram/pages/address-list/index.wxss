@@ -7,7 +7,7 @@
 .addr-page {
   min-height: 100vh;
   padding: var(--sp-4) var(--sp-4) 0;
-  background: var(--bg);
+  background: var(--paper);
   box-sizing: border-box;
 }
 
@@ -48,10 +48,10 @@
   flex: none;
   margin-left: auto;
   padding: 2rpx 16rpx;
-  border: 1rpx solid var(--brand-line);
+  border: 1rpx solid var(--accent-line);
   border-radius: var(--r-pill);
-  background: var(--brand-soft);
-  color: var(--brand-dark);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
   font-size: var(--fs-xs);
   font-weight: 600;
   line-height: 1.7;
@@ -87,11 +87,11 @@
   padding: 0 var(--sp-2);
   text-align: center;
   font-size: var(--fs-sm);
-  color: var(--brand);
+  color: var(--accent);
   border-radius: var(--r-md);
 }
 .addr-item .addr-actions text:active {
-  background: var(--brand-soft);
+  background: var(--accent-soft);
 }
 /* 删除单独走危险色 */
 .addr-item .addr-actions text.danger {
@@ -148,3 +148,12 @@
   padding: 0;
   letter-spacing: 1rpx;
 }
+
+/* ---------- 空状态图标（替换原 emoji） ---------- */
+.empty-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0;
+}
+.empty-emoji .ic { width: 68rpx; height: 68rpx; }

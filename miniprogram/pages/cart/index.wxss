@@ -8,7 +8,7 @@
   box-sizing: border-box;
   min-height: 100vh;
   padding: var(--sp-3) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-2));
-  background: var(--bg);
+  background: var(--paper);
 }
 
 /* ---------- 顶部 ---------- */
@@ -140,11 +140,11 @@
 }
 .qty-btn:active { background: var(--line); }
 .qty-btn.plus {
-  background: var(--brand);
+  background: var(--accent-deep);
   color: var(--surface);
   font-weight: 600;
 }
-.qty-btn.plus:active { background: var(--brand-dark); }
+.qty-btn.plus:active { background: var(--accent-deep); }
 .qty-num {
   min-width: 56rpx;
   padding: 0 2rpx;
@@ -169,7 +169,7 @@
   width: 208rpx;
   height: 208rpx;
   border-radius: 50%;
-  background: var(--brand-soft);
+  background: var(--accent-soft);
   box-shadow: var(--shadow-card);
   font-size: 96rpx;
   line-height: 1;
@@ -229,7 +229,7 @@
   min-height: 88rpx;
   padding: 0 var(--sp-5);
   border-radius: var(--r-pill);
-  background: var(--brand);
+  background: var(--accent-deep);
   font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: 1rpx;
@@ -237,6 +237,10 @@
   transition: transform 0.12s ease, background 0.12s ease;
 }
 .footer-btn:active {
-  background: var(--brand-dark);
+  background: var(--accent-deep);
   transform: scale(0.98);
 }
+
+/* ---------- 空状态图标（替换原 emoji） ---------- */
+.empty-emoji { font-size: 0; }
+.empty-emoji .ic { width: 88rpx; height: 88rpx; }

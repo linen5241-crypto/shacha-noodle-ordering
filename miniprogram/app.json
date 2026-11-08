@@ -11,16 +11,16 @@
     "pages/profile/index"
   ],
   "window": {
-    "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#00A86B",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#F7F4EC",
     "navigationBarTitleText": "沙茶面点单",
-    "navigationBarTextStyle": "white"
+    "navigationBarTextStyle": "black"
   },
   "tabBar": {
-    "color": "#999",
-    "selectedColor": "#00A86B",
-    "backgroundColor": "#fff",
-    "borderStyle": "black",
+    "color": "#8C877B",
+    "selectedColor": "#B87500",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/home/index",

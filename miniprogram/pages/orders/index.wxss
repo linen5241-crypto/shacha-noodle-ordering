@@ -7,7 +7,7 @@
 .orders-page {
   min-height: 100vh;
   box-sizing: border-box;
-  background: var(--bg);
+  background: var(--paper);
 }
 
 /* ---------- 顶部标签页：细下划线 ---------- */
@@ -56,7 +56,7 @@
   width: 32rpx;
   height: 4rpx;
   margin-left: -16rpx;
-  background: var(--brand);
+  background: var(--accent);
   border-radius: var(--r-pill);
 }
 

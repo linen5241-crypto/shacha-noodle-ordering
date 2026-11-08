@@ -26,9 +26,9 @@
     </view>
 
     <view class="search-box">
-      <text class="search-icon">🔍</text>
+      <image class="ic search-icon" src="/images/icons/search.png" mode="aspectFit" />
       <input class="search-input" placeholder="搜索菜品" value="{{keyword}}" bindinput="onSearch" confirm-type="search" />
-      <text class="search-clear" wx:if="{{keyword}}" bindtap="onClearSearch">✕</text>
+      <image class="ic search-clear" src="/images/icons/close.png" mode="aspectFit" wx:if="{{keyword}}" bindtap="onClearSearch" />
     </view>
   </view>
 
@@ -87,7 +87,7 @@
   <view class="cart-bar" wx:if="{{cartCount>0}}" bindtap="onGoCart">
     <view class="cb-left">
       <view class="cb-orb">
-        <text class="cb-orb-icon">🛒</text>
+        <image class="ic cb-orb-icon" src="/images/icons/cart-white.png" mode="aspectFit" />
         <view class="cb-badge">{{cartCount}}</view>
       </view>
       <view class="cb-summary">

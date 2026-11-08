@@ -1,13 +1,13 @@
 /* ==========================================================================
    我的
-   顶部会员卡：品牌色渐变（--brand → --brand-dark），积分 / 等级 / 升级提示分层
+   顶部会员卡：品牌色渐变（--accent → --accent-deep），积分 / 等级 / 升级提示分层
    下方菜单卡片：单组列表，轻分隔线。
    ========================================================================== */
 
 .profile-page {
   min-height: 100vh;
   padding: var(--sp-4);
-  background: var(--bg);
+  background: var(--paper);
   box-sizing: border-box;
 }
 
@@ -18,8 +18,8 @@
   margin-bottom: var(--sp-4);
   padding: var(--sp-5) var(--sp-4);
   border-radius: var(--r-xl);
-  background: var(--brand-dark);
-  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+  background: var(--accent-deep);
+  background: linear-gradient(135deg, var(--accent-deep) 0%, var(--accent-ink) 100%);
   box-shadow: 0 12rpx 32rpx rgba(20, 24, 29, 0.16);
   color: #fff;
 }

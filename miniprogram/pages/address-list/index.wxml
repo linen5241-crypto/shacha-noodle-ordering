@@ -17,7 +17,7 @@
     </block>
   </block>
   <view wx:else class="empty-addr">
-    <text class="empty-emoji">📍</text>
+    <view class="empty-emoji"><image class="ic" src="/images/icons/pin.png" mode="aspectFit" /></view>
     <text class="muted">还没有收货地址</text>
   </view>
   <view style="height:160rpx;"></view>

@@ -8,7 +8,7 @@
   box-sizing: border-box;
   min-height: 100vh;
   padding: var(--sp-3) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-2));
-  background: var(--bg);
+  background: var(--paper);
 }
 .checkout .card { margin-bottom: var(--sp-4); }
 
@@ -25,11 +25,7 @@
 }
 .section-title::before {
   content: '';
-  flex-shrink: 0;
-  width: 6rpx;
-  height: 26rpx;
-  border-radius: var(--r-pill);
-  background: var(--brand);
+  display: none;
 }
 
 /* ---------- 取餐方式：两张可点的卡，选中后描边 + 浅底 ---------- */
@@ -57,9 +53,9 @@
 }
 .type-btn:active { transform: scale(0.99); }
 .type-btn.active {
-  border-color: var(--brand);
-  background: var(--brand-soft);
-  color: var(--brand-dark);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
   font-weight: 600;
 }
 .type-emoji {
@@ -113,7 +109,7 @@
   margin-top: var(--sp-1);
   font-size: var(--fs-sm);
   letter-spacing: 0.5rpx;
-  color: var(--brand);
+  color: var(--accent);
 }
 .link:active { opacity: 0.65; }
 
@@ -131,7 +127,7 @@
   min-height: 88rpx;
   padding: 0 var(--sp-4);
   border-radius: var(--r-pill);
-  background: var(--brand);
+  background: var(--accent-deep);
   font-size: var(--fs-sm);
   font-weight: 600;
   letter-spacing: 0.5rpx;
@@ -139,7 +135,7 @@
   transition: background 0.12s ease, transform 0.12s ease;
 }
 .btn-small:active {
-  background: var(--brand-dark);
+  background: var(--accent-deep);
   transform: scale(0.98);
 }
 
@@ -240,7 +236,7 @@
   min-height: 88rpx;
   padding: 0 var(--sp-5);
   border-radius: var(--r-pill);
-  background: var(--brand);
+  background: var(--accent-deep);
   font-size: var(--fs-lg);
   font-weight: 600;
   letter-spacing: 1rpx;
@@ -248,6 +244,9 @@
   transition: transform 0.12s ease, background 0.12s ease;
 }
 .submit-btn:active {
-  background: var(--brand-dark);
+  background: var(--accent-deep);
   transform: scale(0.98);
 }
+
+/* ---------- 取餐方式图标（替换原 emoji） ---------- */
+.type-emoji { width: 42rpx; height: 42rpx; }
