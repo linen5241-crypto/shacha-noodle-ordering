@@ -123,3 +123,75 @@ node e2e2.js   # 配送 + 取消
 5. cli.bat 路径含中文，必须 cd 进目录再执行。
 6. db:init 对 dishes 是纯 INSERT，重复执行会重复插入。
 7. 服务端口 token、server/.env 已在 .gitignore 排除。
+
+---
+
+## 8. 2026-11-08 接手记录（新机器 D:\Desktop\DSH_Test）
+
+### 8.1 本机环境
+
+原开发机路径是 `F:\desktop\小程序`，本机为 `D:\Desktop\DSH_Test\shacha-noodle-ordering`。
+本机原本没有 MySQL / Docker / 微信开发者工具，实际落地情况：
+
+| 组件 | 本机方案 |
+|---|---|
+| 数据库 | **MariaDB 11.4.13 便携版**（免安装、无服务、无管理员权限） |
+| 数据目录 | `D:\Desktop\DSH_Test\.local-mariadb\data` |
+| 配置文件 | `D:\Desktop\DSH_Test\.local-mariadb\my.ini` |
+| 启动命令 | `D:\Desktop\DSH_Test\.local-mariadb\mariadb-11.4.13-winx64\bin\mysqld.exe --defaults-file=D:\Desktop\DSH_Test\.local-mariadb\my.ini --console` |
+| 连接 | `127.0.0.1:3306`，用户 `root`，密码见本机 `server/.env` |
+| Node | v24.19.0 |
+
+MariaDB 11.4 兼容本项目的 MySQL 8 用法（utf8mb4 / JSON / InnoDB / `FOR UPDATE`），
+无需改代码即可直接跑 `npm run db:init`。
+
+`server/.env` 本机已生成（含 JWT_SECRET 与数据库密码，已在 .gitignore 内）；
+仓库里原先**缺少** README 提到的 `.env.example`，本轮已补上。
+
+### 8.2 本轮修复的 3 个缺陷
+
+1. **支付回调可被伪造（严重）** — `POST /api/v1/pay/notify` 原先既不鉴权也不验签，
+   未配置微信支付时还直接把请求体里的 `out_trade_no` 当成已支付处理，任何人都能把
+   任意订单刷成 paid 并白拿积分。
+   修复：保留原始报文（`express.json({ verify })`），未配置支付时回调直接 403；
+   配置支付后强制校验 `Wechatpay-*` 签名（RSA-SHA256 + 5 分钟时间戳窗口防重放）且
+   必须走 AES-GCM 解密，验签失败不产生任何副作用。新增 `WXPAY_PLATFORM_CERT_PATH`。
+2. **取消订单不回滚库存** — 下单扣了 `dishes.stock`，取消时没有归还，库存会一直泄漏。
+   修复：`cancel` 改为事务 + `FOR UPDATE` 行锁，按订单明细归还库存并回退销量；
+   并发重复取消不会重复归还。
+3. **服务端不校验起送金额** — 起送价仅由小程序 `pages/checkout/index.js` 前端拦截，
+   直接调接口或改前端即可下低于起送价的配送单。
+   修复：`orderService.createOrder` 对 `delivery` 按商品金额校验 `store.min_order_amount`，
+   返回 400「未达起送金额」。自取不受限制（与前端一致）。
+
+附带修复（同一处改动，属于第 2 条的必然后果）：**已支付订单取消的钱和积分**。
+原先取消后直接 `cancelled`，钱不退、积分照留，可以「下单→支付→取消」反复刷等级。
+现在取消已支付订单会：
+- 订单 `pay_status` 置为 `refund_pending`（不再静默吞掉已收的钱）；
+- 回收本单积分、扣减 `total_spent` 并重算等级，写入一条 `type='refund'` 的负分流水；
+- `points_earned` 归零，重复取消不会再扣。
+
+> ⚠ 注意：`refund_pending` 目前只是**账目标记**，并没有真正调用微信退款接口，
+> 小程序和商家后台也都还没显示这个状态。真实退款仍属待办（见 6.3）。
+
+### 8.3 回归方式
+
+新增两个脚本，均已在本机跑通：
+
+```bash
+cd server
+npm run e2e     # 88 项端到端回归（登录/菜单/下单/支付/积分/取消/后台/越权/修复项）
+npm test        # 验签单测(7 项) + 上面的 e2e
+```
+
+`npm run e2e` 每次用一个新用户，可反复运行；需要后端已启动且数据库已初始化。
+
+### 8.4 仍未解决的已知问题
+
+1. **小程序端未验证** — 本机没有微信开发者工具，`miniprogram/` 一行都没实际跑过；
+   `miniprogram/utils/config.js` 的 `BASE_URL` 还是旧机器的 `192.168.19.152`，
+   本机模拟器应改为 `http://localhost:3000/api/v1`。
+2. **退款未实现** — `refund_pending` 只是标记，没有退款接口与对账。
+3. `store.delivery_enabled` / `pickup_enabled` 服务端仍未校验，关店后仍可下对应类型订单。
+4. 订单号 `ORD + Date.now() + random(0..999)` 高并发下可能撞号（有 UNIQUE 兜底但会 500）。
+5. 接口无速率限制，`/auth/wx-login` 无任何防刷。
