@@ -42,6 +42,12 @@ app.use((err, req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 3000);
+const wxAuth = require('./services/wxAuth');
+
 app.listen(port, () => {
   console.log(`food-order-server listening on port ${port}`);
+  console.log('微信身份解析: ' + wxAuth.describeMode());
+  if (wxAuth.mockAllowed()) {
+    console.log('⚠  当前为 mock 身份模式，任何人都能伪造 openid —— 上线前必须配置 WX_APP_SECRET 并设 MOCK_OPENID=0');
+  }
 });

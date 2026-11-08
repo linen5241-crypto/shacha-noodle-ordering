@@ -13,7 +13,7 @@
  * 每次运行会用一个新用户(code 带时间戳)，不会污染既有用户数据。
  */
 
-const BASE = process.env.BASE_URL || 'http://localhost:3000';
+const BASE = process.env.E2E_BASE || process.env.BASE_URL || 'http://localhost:3000';
 const API = BASE + '/api/v1';
 
 let passed = 0;

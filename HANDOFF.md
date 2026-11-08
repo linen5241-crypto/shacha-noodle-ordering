@@ -546,3 +546,90 @@ node automation/merchant-flow.js
 
 - 商家端只能改订单状态，菜品上下架仍在网页后台。
 - 暂停接单没有「自动恢复时间」，只能手动开关。
+
+---
+
+## 14. 2026-11-08 接入真实微信（含一个安全漏洞修复）
+
+### 14.1 已配置
+
+```
+server/.env
+WX_APPID=wx475e5fc77193271f
+WX_APP_SECRET=***（已配，勿提交；`.env` 在 gitignore 里）
+MOCK_OPENID=        # 留空 = 配了 AppSecret 就用真实模式
+```
+
+AppID/AppSecret 已用 `jscode2session` 探针验证有效（返回 `errcode: 40029 invalid code`，
+说明凭证通过了，只是探针的 code 是假的）。
+
+### 14.2 ⚠ 修掉的安全漏洞（重要）
+
+改造前 `authController.wxLogin` 是这样的：
+
+```js
+let openid = code;
+try { code2session(code) → 覆盖 openid } catch (e) { /* 保持 code 当 openid */ }
+```
+
+**这意味着：只要微信接口调用失败，调用方随便编一个字符串就能当 openid 登录。**
+配了真实 AppSecret 之后这等于「任何人可以伪造任意用户身份」。
+
+现在改为 fail-closed（`server/src/services/wxAuth.js`）：
+
+```js
+resolveOpenid(code):
+  - MOCK_OPENID=1 或没配 AppSecret → 返回 code（仅本地开发）
+  - 配了 AppSecret → 必须真的换到 openid，换不到返回 null
+  → 调用方看到 null 直接 401，绝不兜底
+```
+
+配套：
+- `/auth/wx-login` 换不到 openid → **401**（不再自动建号）
+- `/merchant/login` 传了 wxCode 但换不到 → 400；**不传 wxCode 则只登录不绑定**（Web/测试可用）
+- `/merchant/auto-login` 换不到 → 401
+- 启动时打印 `微信身份解析: real（AppSecret 已配置）`；若仍是 mock 会打警告
+
+### 14.3 验证结果
+
+| 项目 | 结果 |
+|---|---|
+| 小程序 `wx.login` → 真实 openid | ✅ 得到 `ozRk3xs_qPyFEBwponipzdjGwECc` 这类 28 位真 openid |
+| 伪造 code 登录 | ✅ **401 被拒**（漏洞已关） |
+| 用过一次的 code 复用 | ✅ 401 |
+| 商家绑定后免登录 | ✅ 清掉本地 token 重进，直接落到接单页 |
+| 后端回归 88 项 | ✅ |
+| 商家链路 27 项 | ✅ |
+| 小程序 70 项 | ✅ |
+
+### 14.4 后端回归现在需要 mock 服务
+
+后端测试脚本原先用假 code 登录，真实模式下会被拒。现在支持 `E2E_BASE`：
+
+```powershell
+# 另起一个 mock 身份的测试服务（独立进程，端口 3100）
+$env:PORT='3100'; $env:MOCK_OPENID='1'; node src/index.js
+
+# 跑测试
+$env:E2E_BASE='http://localhost:3100';            node scripts/e2e-api.js
+$env:E2E_BASE='http://localhost:3100/api/v1';     node scripts/e2e-merchant.js
+```
+
+注意两个脚本的 `E2E_BASE` 约定不同（前者不含 `/api/v1`，后者含）。
+
+### 14.5 新增验证脚本
+
+- `automation/real-wx-check.js`：真实 `wx.login` → code2session → 断言拿到真 openid、伪造 code 被拒
+- `automation/autologin-check.js`：清本地 token 后重进，断言免登录生效
+
+### 14.6 提醒
+
+`WX_APP_SECRET` 已经出现在聊天记录里。它等价于小程序的服务端身份凭证
+（能调该小程序的全部服务端接口）。**如果在意，去公众平台重新生成一个，
+更新 `.env` 后重启即可**，旧 secret 立即失效。
+
+### 14.7 还没做
+
+- 微信支付仍是模拟（`/orders/:id/pay` 直接标记已支付）。
+- 顾客手机号绑定仍是 mock（`/auth/bind-phone` 固定 13800138000），需要认证后用手机号快速验证组件。
+- 线上部署（HTTPS 域名、Nginx、PM2）还没做。

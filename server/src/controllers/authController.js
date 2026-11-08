@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const wxpay = require('../services/wxpay');
+const wxAuth = require('../services/wxAuth');
 
 function sign(payload) {
   return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '7d' });
@@ -11,12 +12,10 @@ async function wxLogin(req, res) {
   const { code } = req.body || {};
   if (!code) return res.status(400).json({ code: 400, message: 'code is required' });
 
-  let openid = code;
-  try {
-    const session = await wxpay.code2session(code);
-    if (session && session.openid) openid = session.openid;
-  } catch (e) {
-    // fall back to code as openid in mock mode
+  // 配了 AppSecret 就必须真换到 openid；换不到直接失败，不做兜底
+  const openid = await wxAuth.resolveOpenid(code);
+  if (!openid) {
+    return res.status(401).json({ code: 401, message: '微信登录失败（code 无效或已过期）' });
   }
 
   const [rows] = await db.query('SELECT * FROM users WHERE openid = ?', [openid]);

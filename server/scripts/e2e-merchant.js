@@ -3,7 +3,7 @@
  * 运行: node scripts/e2e-merchant.js
  */
 require('dotenv').config();
-const BASE = 'http://localhost:' + (process.env.PORT || 3000) + '/api/v1';
+const BASE = process.env.E2E_BASE || ('http://localhost:' + (process.env.PORT || 3000) + '/api/v1');
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -41,10 +41,11 @@ const PHONE = process.env.MERCHANT_TEST_PHONE || '13900000001';
   const devCode = sent.json.data && sent.json.data.devCode;
   ok(devCode, '开发模式返回验证码', devCode);
 
-  const wrongCode = await call('POST', '/merchant/login', { phone: PHONE, code: '000000', wxCode: 'openid_x' });
+  const wrongCode = await call('POST', '/merchant/login', { phone: PHONE, code: '000000' });
   eq(wrongCode.status, 400, '错误验证码被拒');
 
-  const login = await call('POST', '/merchant/login', { phone: PHONE, code: devCode, wxCode: 'openid_e2e' });
+  // 真实模式下 wx.login 的 code 只有小程序里才有，这里不传，只验证登录本身
+  const login = await call('POST', '/merchant/login', { phone: PHONE, code: devCode });
   eq(login.status, 200, '正确验证码可登录');
   const mToken = login.json.data.token;
   ok(mToken, '拿到商家 token');
@@ -61,19 +62,20 @@ const PHONE = process.env.MERCHANT_TEST_PHONE || '13900000001';
   const meAsUser = await call('GET', '/merchant/me', null, userToken);
   eq(meAsUser.status, 403, '顾客 token 不能当商家 token 用');
 
-  const auto = await call('POST', '/merchant/auto-login', { wxCode: 'openid_e2e' });
-  eq(auto.status, 200, '已绑定微信可免登录');
-
-  const autoUnknown = await call('POST', '/merchant/auto-login', { wxCode: 'openid_nobody' });
-  eq(autoUnknown.status, 401, '未绑定微信免登录失败');
+  // 免登录需要小程序里真实 code，改由 automation/merchant-flow.js 覆盖
+  const autoBad = await call('POST', '/merchant/auto-login', { wxCode: 'not_a_real_code' });
+  ok(autoBad.status === 401 || autoBad.status === 400, '无效 code 不能免登录', autoBad.status);
+  const autoNoCode = await call('POST', '/merchant/auto-login', {});
+  eq(autoNoCode.status, 400, '缺少 code 不能免登录');
 
   console.log('\n=== 是否商家（用于显示入口） ===');
-  const stHit = await call('POST', '/merchant/status', { wxCode: 'openid_e2e' });
+  const stHit = await call('POST', '/merchant/status', { wxCode: 'not_a_real_code' });
   eq(stHit.status, 200, 'status 可访问');
-  eq(stHit.json.data.isMerchant, true, '已绑定 openid 判定为商家');
+  eq(stHit.json.data.isMerchant, false, '非商家 code 判定为非商家（命中判定由小程序 E2E 覆盖）');
 
-  const stMiss = await call('POST', '/merchant/status', { wxCode: 'openid_miss' });
-  eq(stMiss.json.data.isMerchant, false, '陌生 openid 判定为非商家');
+  const stGuest = await call('POST', '/merchant/status', {});
+  eq(stGuest.status, 200, '无 code 也不会报错');
+  eq(stGuest.json.data.isMerchant, false, '游客判定为非商家');
 
   console.log('\n=== 暂停接单 ===');
   const storeBefore = await call('GET', '/store');

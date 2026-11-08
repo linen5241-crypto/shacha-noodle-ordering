@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const db = require('../config/db');
-const wxpay = require('../services/wxpay');
+const wxAuth = require('../services/wxAuth');
 
 const CODE_TTL_SECONDS = 300;
 const MAX_ATTEMPTS_PER_HOUR = 8;
@@ -12,19 +12,6 @@ function sign(payload) {
 
 function genCode() {
   return String(crypto.randomInt(100000, 1000000));
-}
-
-/**
- * 把小程序 wx.login 的 code 换成 openid。
- * 未配置 AppID/Secret 时退化为「code 即 openid」，与 /auth/wx-login 的 mock 行为一致。
- */
-async function resolveOpenid(wxCode) {
-  if (!wxCode) return null;
-  try {
-    const s = await wxpay.code2session(wxCode);
-    if (s && s.openid) return s.openid;
-  } catch (e) { /* 落到 mock */ }
-  return String(wxCode);
 }
 
 async function findAdminByPhone(phone) {
@@ -88,9 +75,7 @@ async function login(req, res) {
   if (!phone || !code) {
     return res.status(400).json({ code: 400, message: '手机号和验证码必填' });
   }
-  if (!wxCode) {
-    return res.status(400).json({ code: 400, message: '缺少微信登录凭证' });
-  }
+  // wxCode 用于把当前微信绑定到商家账号；不传则只登录不绑定
 
   const admin = await findAdminByPhone(phone);
   if (!admin) return res.status(404).json({ code: 404, message: '该手机号未开通商家账号' });
@@ -104,10 +89,14 @@ async function login(req, res) {
   }
   await db.query('UPDATE login_codes SET used = 1 WHERE id = ?', [rows[0].id]);
 
-  const openid = await resolveOpenid(wxCode);
-  if (!openid) return res.status(400).json({ code: 400, message: '微信登录失败' });
-
-  await db.query('UPDATE admins SET openid = ? WHERE id = ?', [openid, admin.id]);
+  let openid = null;
+  if (wxCode) {
+    openid = await wxAuth.resolveOpenid(wxCode);
+    if (!openid) {
+      return res.status(400).json({ code: 400, message: '微信登录失败（code 无效或已过期）' });
+    }
+    await db.query('UPDATE admins SET openid = ? WHERE id = ?', [openid, admin.id]);
+  }
 
   const token = sign({ id: admin.id, role: 'admin' });
   return res.json({
@@ -122,8 +111,8 @@ async function autoLogin(req, res) {
   const wxCode = (req.body || {}).wxCode;
   if (!wxCode) return res.status(400).json({ code: 400, message: '缺少微信登录凭证' });
 
-  const openid = await resolveOpenid(wxCode);
-  if (!openid) return res.status(400).json({ code: 400, message: '微信登录失败' });
+  const openid = await wxAuth.resolveOpenid(wxCode);
+  if (!openid) return res.status(401).json({ code: 401, message: '微信登录失败（code 无效或已过期）' });
 
   const [rows] = await db.query('SELECT * FROM admins WHERE openid = ? LIMIT 1', [openid]);
   if (!rows.length) {
@@ -138,7 +127,7 @@ async function autoLogin(req, res) {
 async function status(req, res) {
   const wxCode = (req.body || {}).wxCode;
   let openid = null;
-  if (wxCode) openid = await resolveOpenid(wxCode);
+  if (wxCode) openid = await wxAuth.resolveOpenid(wxCode);
 
   // 登录顾客的手机号（带了 user token 才取得到）
   let phone = null;
