@@ -7,7 +7,7 @@
       <text class="pay-label">应付金额</text>
       <view class="pay-amount"><text class="pay-yen">¥</text>{{amount}}</view>
       <view wx:if="{{order.shortCode}}" class="pay-code-box">
-        <text class="pay-code-label">付款备注填</text>
+        <text class="pay-code-label">单号</text>
         <text class="pay-code">{{order.shortCode}}</text>
       </view>
       <text class="pay-order-no">{{order.orderNo}}</text>
@@ -37,7 +37,7 @@
       </view>
       <view class="note-row">
         <text class="note-num">2</text>
-        <text class="note-text">付款金额 <text class="note-strong">¥{{amount}}</text><block wx:if="{{order.shortCode}}">，备注填 <text class="note-strong">{{order.shortCode}}</text></block></text>
+        <text class="note-text">付 <text class="note-strong">¥{{amount}}</text>，方便的话在付款备注里填 <text class="note-strong">{{order.shortCode}}</text>（不填也行，店家按桌号金额核对）</text>
       </view>
       <view class="note-row">
         <text class="note-num">3</text>

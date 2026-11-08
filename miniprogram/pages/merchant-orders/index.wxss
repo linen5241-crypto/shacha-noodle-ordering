@@ -244,3 +244,21 @@
   font-weight: 600;
 }
 
+
+/* ---------- 对账码 ---------- */
+.m-order-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.m-short-code {
+  flex: none;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  padding: 2rpx 10rpx;
+  border-radius: var(--r-sm);
+  font-variant-numeric: tabular-nums;
+}
+
