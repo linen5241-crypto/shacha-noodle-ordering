@@ -121,14 +121,14 @@ export default function Orders() {
               const isNew = o.createdAt && (Date.now() - new Date(o.createdAt).getTime() < 120000);
               return (
                 <tr key={id} className={isNew ? 'row-new' : ''}>
-                  <td>{o.orderNo || id}</td>
-                  <td><span className={'badge badge-type-' + o.fulfillmentType}>{typeLabel(o.fulfillmentType)}</span></td>
-                  <td className="table-no">{o.tableNo || '-'}</td>
-                  <td><span className={'badge badge-' + o.status}>{STATUS_LABELS[o.status] || o.status}</span></td>
-                  <td className="money">¥{Number(o.totalAmount || 0).toFixed(2)}</td>
-                  <td>{o.itemsCount != null ? o.itemsCount : '-'}</td>
-                  <td>{fmt(o.createdAt)}</td>
-                  <td>
+                  <td data-label="订单号">{o.orderNo || id}</td>
+                  <td data-label="类型"><span className={'badge badge-type-' + o.fulfillmentType}>{typeLabel(o.fulfillmentType)}</span></td>
+                  <td data-label="桌号" className="table-no">{o.tableNo || '-'}</td>
+                  <td data-label="状态"><span className={'badge badge-' + o.status}>{STATUS_LABELS[o.status] || o.status}</span></td>
+                  <td data-label="金额" className="money">¥{Number(o.totalAmount || 0).toFixed(2)}</td>
+                  <td data-label="商品数">{o.itemsCount != null ? o.itemsCount : '-'}</td>
+                  <td data-label="下单时间">{fmt(o.createdAt)}</td>
+                  <td data-label="操作" className="cell-actions">
                     <button onClick={() => openDetail(id)}>详情</button>
                     <select value={o.status} onChange={(e) => updateStatus(id, e.target.value)}>
                       {NEXT_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
@@ -165,10 +165,10 @@ export default function Orders() {
                     <tbody>
                       {detail.items.map((it, i) => (
                         <tr key={i}>
-                          <td>{it.dishName || it.name || '-'}</td>
-                          <td>{it.spec || '-'}</td>
-                          <td>{it.qty || it.quantity || 1}</td>
-                          <td>¥{Number(it.price || 0).toFixed(2)}</td>
+                          <td data-label="商品">{it.dishName || it.name || '-'}</td>
+                          <td data-label="规格">{it.spec || '-'}</td>
+                          <td data-label="数量">{it.qty || it.quantity || 1}</td>
+                          <td data-label="单价">¥{Number(it.price || 0).toFixed(2)}</td>
                         </tr>
                       ))}
                     </tbody>

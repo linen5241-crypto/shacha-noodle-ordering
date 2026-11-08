@@ -27,12 +27,12 @@ export default function Login() {
   return (
     <div className="login-wrap">
       <form className="login-card" onSubmit={submit}>
-        <h2>Admin Login</h2>
-        <label>Username<input value={username} onChange={e => setUsername(e.target.value)} /></label>
-        <label>Password<input type="password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+        <h2>商家登录</h2>
+        <label>账号<input value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" /></label>
+        <label>密码<input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" /></label>
         {error && <div className="error">{error}</div>}
-        <button disabled={loading}>{loading ? 'Signing in...' : 'Sign in'}</button>
-        <p className="hint">Default: admin / admin123</p>
+        <button disabled={loading}>{loading ? '登录中…' : '登录'}</button>
+        <p className="hint">默认账号：admin / admin123</p>
       </form>
     </div>
   );

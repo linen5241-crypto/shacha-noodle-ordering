@@ -347,3 +347,66 @@ cd server && npm run db:migrate
 - 端到端脚本里手机号输入框必须用 `.phone-input` 定位——`checkout` 页现在有两个
   `.input`（桌号 + 手机号），用 `.input` 会选中桌号。
 - `verify.js` 开头会清掉 `fulfillment` / `tableNo` 这两个 storage key，保证从默认态开始。
+
+---
+
+## 11. 2026-11-08 商家后台改为响应式（平板 / 手机可用）
+
+### 11.1 做了什么
+
+商家端仍是网页（`admin/`，React + Vite），但改成三档响应式：
+
+| 宽度 | 形态 |
+|---|---|
+| ≥1024px | 桌面：左侧固定侧栏 220px |
+| 768–1023px | 平板：侧栏收窄 168px，表单两列变一列 |
+| <768px | 手机：侧栏变左侧滑出抽屉（顶栏汉堡打开），**表格变成带字段名的卡片列表**，按钮最小 44px 触摸区 |
+
+实现方式：`styles.css` 里用 `@media` + `<td data-label="列名">` 配合
+`.table td::before { content: attr(data-label) }`，手机端把每个单元格变成
+「左边字段名、右边值」的一行。桌面端 `thead` 正常显示，`::before` 不生效。
+为此给 `Orders / Dishes / Categories / Dashboard / Login` 的表格单元格补了 `data-label`。
+
+### 11.2 同时修掉的三个真实 bug
+
+做响应式的过程中发现后台有几处根本跑不通，一并修了：
+
+1. **菜品页 / 分类页永远是空的** —— 前端调用 `GET /api/v1/admin/dishes`、
+   `GET /api/v1/admin/categories`，但后端 `routes/admin.js` 只有 POST/PUT/DELETE，
+   **没有这两个 GET**，所以两个页面必然 404。已在管理端补上 GET（复用 dishController / categoryController 的 list）。
+2. **菜品上下架状态值不匹配，一下架就再也上不回来** —— 后台写 `available`/`unavailable`，
+   而服务端和小程序只认 `on`/`off`（`orderService` 里 `status !== 'on'` 即拒绝下单）。
+   后台点「下架」写入 `unavailable`，再点「上架」写入 `available`，永远不会回到 `on`。
+   已统一为 `on`/`off`，界面显示「上架中 / 已下架」。
+3. **界面中英混杂** —— `Dishes`/`Categories`/`Dashboard`/`Login` 原本是英文
+   （"New dish"、"Delete this dish?"、"Sign in"），商家看不懂。已全部改为中文，
+   并给概览页的统计项做了中文标签（今日订单 / 今日营业额 / 待接单）。
+
+另外：菜品页的分类列原来显示的是分类 **ID**，现在显示分类名；删除分类时会提示该分类下还有多少个菜品。
+
+### 11.3 怎么验证的
+
+新增 `automation/shot-admin.js`：用 CDP 直接驱动 Edge（无第三方依赖，Node 自带 WebSocket），
+把商家后台在指定宽度下截图到文件。
+
+```bash
+# 先登录拿 token
+# 启动 Edge: msedge --headless=new --remote-debugging-port=9333 --user-data-dir=<临时目录> about:blank
+cd automation
+node shot-admin.js <admin_token> /orders shots/admin-mobile-orders.png 390 844
+node shot-admin.js <admin_token> /orders shots/admin-desktop-orders.png 1280 900
+```
+
+实测截图（`automation/shots/`，已 gitignore）：
+- `admin-mobile-orders.png`：390px 下订单卡片，桌号 A12 加粗可见
+- `admin-mobile-dishes.png`：390px 下菜品表单单列 + 菜品卡片
+- `admin-desktop-orders.png`：1280px 下表格布局未退化
+
+后端回归 88 项全通过。
+
+### 11.4 已知不足
+
+- 菜品页在手机上「新增/编辑表单」占了首屏大半，列表要往下滑才看到。
+  把表单做成可折叠（`<details>`）会更好，暂未做。
+- 商家端没有离线/弱网提示；后台轮询 20 秒一次，手机息屏后会暂停（浏览器行为）。
+- 订单详情抽屉在手机上全屏，但关闭按钮在底部，需要滚到底部才能关。

@@ -10,6 +10,10 @@ router.post('/login', authController.adminLogin);
 
 router.use(verifyAdmin);
 
+// 管理端也需要读取列表（后台的菜品/分类页依赖这两个接口）
+router.get('/categories', categoryController.list);
+router.get('/dishes', dishController.list);
+
 router.post('/categories', categoryController.create);
 router.put('/categories/:id', categoryController.update);
 router.delete('/categories/:id', categoryController.remove);

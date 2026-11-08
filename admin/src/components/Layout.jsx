@@ -33,6 +33,7 @@ function beep() {
 export default function Layout() {
   const navigate = useNavigate();
   const [unread, setUnread] = useState(0);
+  const [navOpen, setNavOpen] = useState(false);
   const [perm, setPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const lastSeenRef = useRef(Number(localStorage.getItem(LAST_SEEN_KEY) || 0));
   const initedRef = useRef(false);
@@ -81,16 +82,18 @@ export default function Layout() {
 
   const logout = () => { clearToken(); navigate('/login'); };
   const linkClass = ({ isActive }) => 'nav-link' + (isActive ? ' active' : '');
-  const clearUnread = () => setUnread(0);
+  const clearUnread = () => { setUnread(0); setNavOpen(false); };
+  const closeNav = () => setNavOpen(false);
 
   return (
-    <div className="layout">
+    <div className={'layout' + (navOpen ? ' nav-open' : '')}>
+      {navOpen && <div className="drawer-backdrop-nav" onClick={closeNav} />}
       <aside className="sidebar">
         <div className="brand">沙茶面 · 商家后台</div>
         <nav>
-          <NavLink to="/dashboard" className={linkClass}>概览</NavLink>
-          <NavLink to="/categories" className={linkClass}>分类</NavLink>
-          <NavLink to="/dishes" className={linkClass}>菜品</NavLink>
+          <NavLink to="/dashboard" className={linkClass} onClick={closeNav}>概览</NavLink>
+          <NavLink to="/categories" className={linkClass} onClick={closeNav}>分类</NavLink>
+          <NavLink to="/dishes" className={linkClass} onClick={closeNav}>菜品</NavLink>
           <NavLink to="/orders" className={linkClass} onClick={clearUnread}>
             订单 {unread > 0 && <span className="nav-badge">{unread}</span>}
           </NavLink>
@@ -101,7 +104,11 @@ export default function Layout() {
         <button className="logout" onClick={logout}>退出登录</button>
       </aside>
       <main className="content">
-        <header className="header"><h1>商家管理后台</h1></header>
+        <header className="header">
+          <button className="menu-toggle" onClick={() => setNavOpen((v) => !v)} aria-label="菜单">☰</button>
+          <h1>商家管理后台</h1>
+          {unread > 0 && <span className="nav-badge">{unread}</span>}
+        </header>
         <div className="page"><Outlet /></div>
       </main>
     </div>
