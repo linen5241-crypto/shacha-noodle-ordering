@@ -18,7 +18,13 @@ Page({
     allDishes: [],
     allDishesAll: null,
     store: null,
-    fulfillmentType: 'delivery'
+    fulfillmentType: 'delivery',
+    // 营销位示意图（非本店实拍，替换同名文件即可）
+    banners: [
+      '/images/banners/banner-1.jpg',
+      '/images/banners/banner-2.jpg',
+      '/images/banners/banner-3.jpg'
+    ]
   },
   onLoad() {
     // 取餐方式在点单页选定后贯穿到结算页（古茗同款交互）

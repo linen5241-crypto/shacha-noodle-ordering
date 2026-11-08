@@ -261,13 +261,28 @@ node verify.js       # 63 项；截图落在 automation/shots/
 - 后端回归：`cd server && node scripts/e2e-api.js` → **88 项全通过**。
 - 单页截图工具：`node automation/shot.js /pages/cart/index shots/x.png`（快速迭代用）。
 
-### 9.4 未做 / 受限
+### 9.4 菜品图与首页营销位（2026-11-08 追加）
 
-1. **没有真实菜品照片** —— `dishes.image` 为空，全部回退 `images/placeholder.png`。
-   这是离古茗观感最大的差距，填了 `image` 字段即可，无需改样式。
-2. **没有独立营销首页** —— 古茗有活动/促销首屏，本项目无真实活动数据，
-   做一个假 banner 属于编造内容，故未做。tabBar 保持 3 个（点单/订单/我的）。
-3. **订单卡没有门店名** —— `GET /orders` 只返回 orderNo/createdAt/itemsCount/totalAmount/status，
+按需求补上图片、并把首页改成「营销图 + 点单/外送」：
+
+- 8 个菜品图和 3 张营销图已抓取裁切落地，合计约 470 KB：
+  - `miniprogram/images/dishes/*.jpg`（400×400）
+  - `miniprogram/images/banners/*.jpg`（750×360）
+  - 来源、规格、替换方法见 `miniprogram/images/README.md`
+  - **这些都是公开图库的占位示意图，不是本店实拍**，商用前必须换成自有版权照片
+- 抓取/裁切脚本：`automation/fetch-images.ps1`（用 System.Drawing，不需要 ImageMagick）
+- 首页改为：营销轮播图 → 「点单 / 外送」分段 → 搜索 → 分类 + 菜品
+- **不再显示门店名**（按需求），改为在分段右侧显示「起送 ¥15」或营业时间
+- `server/sql/seed.sql` 的 dishes 改为**显式 id + ON DUPLICATE KEY UPDATE**，
+  顺手修掉了原来「重复执行 `npm run db:init` 会重复插入 8 个菜品」的坑，
+  且重复执行不会重置已有库存/销量。
+
+### 9.5 仍未做 / 受限
+
+1. **没有真实菜品照片** —— 现用占位示意图。拿到实拍后按
+   `miniprogram/images/README.md` 替换即可，样式无需改动。
+2. **订单卡没有门店名** —— `GET /orders` 只返回 orderNo/createdAt/itemsCount/totalAmount/status，
    没有门店字段，故订单卡主标题用订单号。要显示门店名需改后端接口 + WXML。
-4. 地址编辑页的 switch 颜色是 WXML 里写死的 `#00A86B`（组件要求 `#rrggbb`），
+3. 地址编辑页的 switch 颜色是 WXML 里写死的 `#00A86B`（组件要求 `#rrggbb`），
    与 `--brand` `#00A85A` 有极轻微色差，CSS 无法覆盖。
+4. 营销图是轮播占位，没有点击跳转目标（因为没有真实的营销落地页）。

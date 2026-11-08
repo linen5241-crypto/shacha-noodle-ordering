@@ -1,27 +1,28 @@
 <!-- 点单页：门店 + 自取/外卖 + 搜索 + 分类 + 菜品 + 悬浮购物车 -->
 <view class="page">
 
-  <!-- 顶部：门店信息 + 取餐方式 -->
+  <!-- 顶部：营销图 + 点单/外送 + 搜索 -->
   <view class="topbar">
-    <view class="store-row">
-      <view class="store-main">
-        <view class="store-name-row">
-          <text class="store-name">{{store.name || '沙茶面小馆'}}</text>
-          <text class="store-chevron">›</text>
-        </view>
-        <view class="store-meta">
-          <text class="store-hours" wx:if="{{store.openTime}}">{{store.openTime}}–{{store.closeTime}} 营业</text>
-          <text class="store-dot" wx:if="{{store.openTime && store.address}}">·</text>
-          <text class="store-addr">{{store.address || '厦门市思明区'}}</text>
-        </view>
-      </view>
-      <view class="store-badge" wx:if="{{fulfillmentType==='pickup'}}">自取免配送费</view>
-      <view class="store-badge" wx:else>配送费 ¥{{store.deliveryFee || 0}}</view>
-    </view>
+    <swiper class="banner"
+            autoplay circular interval="4500" duration="450"
+            indicator-dots
+            indicator-color="rgba(255,255,255,0.35)"
+            indicator-active-color="#FFFFFF">
+      <swiper-item wx:for="{{banners}}" wx:key="*this">
+        <image class="banner-img" src="{{item}}" mode="aspectFill"></image>
+      </swiper-item>
+    </swiper>
 
-    <view class="segmented">
-      <view class="segmented-item {{fulfillmentType==='pickup'?'active':''}}" data-type="pickup" bindtap="onTypeTap">到店自取</view>
-      <view class="segmented-item {{fulfillmentType==='delivery'?'active':''}}" data-type="delivery" bindtap="onTypeTap">外卖配送</view>
+    <view class="switch-row">
+      <view class="segmented">
+        <view class="segmented-item {{fulfillmentType==='pickup'?'active':''}}" data-type="pickup" bindtap="onTypeTap">点单</view>
+        <view class="segmented-item {{fulfillmentType==='delivery'?'active':''}}" data-type="delivery" bindtap="onTypeTap">外送</view>
+      </view>
+      <view class="switch-meta">
+        <text wx:if="{{fulfillmentType==='delivery' && store.minOrderAmount > 0}}">起送 ¥{{store.minOrderAmount}}</text>
+        <text wx:elif="{{store.openTime}}">{{store.openTime}}–{{store.closeTime}}</text>
+        <text wx:else>营业中</text>
+      </view>
     </view>
 
     <view class="search-box">
