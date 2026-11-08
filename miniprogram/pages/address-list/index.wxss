@@ -1,15 +1,150 @@
-.addr-page { padding: 20rpx; min-height: 100vh; background: #f5f6f7; box-sizing: border-box; }
-.addr-item { border-radius: 20rpx; }
-.addr-top { display: flex; align-items: center; gap: 16rpx; }
-.addr-name { font-size: 30rpx; font-weight: 600; }
-.addr-phone { color: #666; font-size: 26rpx; }
-.tag { background: #00A86B; color: #fff; padding: 4rpx 12rpx; border-radius: 8rpx; font-size: 22rpx; margin-left: auto; }
-.addr-text { margin-top: 12rpx; line-height: 1.5; }
-.addr-actions { display: flex; justify-content: flex-end; gap: 32rpx; margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #f4f4f4; color: #00A86B; font-size: 26rpx; }
-.empty-addr { display: flex; flex-direction: column; align-items: center; padding-top: 180rpx; }
-.empty-emoji { font-size: 100rpx; margin-bottom: 20rpx; }
+/* ==========================================================================
+   收货地址列表
+   层级：姓名/电话一行 → 地址两行 → 操作区
+   全部尺寸/颜色取自 app.wxss 设计变量，class 名与 WXML 保持一致。
+   ========================================================================== */
+
+.addr-page {
+  min-height: 100vh;
+  padding: var(--sp-4) var(--sp-4) 0;
+  background: var(--bg);
+  box-sizing: border-box;
+}
+
+/* ---------- 地址卡 ---------- */
+.addr-item {
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  margin-bottom: var(--sp-3);
+}
+
+.addr-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.addr-name {
+  flex: none;
+  max-width: 260rpx;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.addr-phone {
+  flex: none;
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+  letter-spacing: 0.5rpx;
+}
+
+/* 默认标签靠右 */
+.tag {
+  flex: none;
+  margin-left: auto;
+  padding: 2rpx 16rpx;
+  border: 1rpx solid var(--brand-line);
+  border-radius: var(--r-pill);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.7;
+}
+
+/* 地址正文：两行节奏；长地址自然换行，不裁切关键信息 */
+.addr-item .addr-text {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--ink-2);
+  word-break: break-all;
+}
+
+/* ---------- 操作区 ---------- */
+.addr-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1rpx solid var(--line);
+}
+
+/* 覆盖 app.wxss 的 .addr-actions text 左外边距，改用 gap 控制间距；
+   点击区域统一做到 88rpx 高 */
+.addr-item .addr-actions text {
+  margin-left: 0;
+  min-width: 96rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  padding: 0 var(--sp-2);
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--brand);
+  border-radius: var(--r-md);
+}
+.addr-item .addr-actions text:active {
+  background: var(--brand-soft);
+}
+/* 删除单独走危险色 */
+.addr-item .addr-actions text.danger {
+  color: var(--price);
+}
+.addr-item .addr-actions text.danger:active {
+  background: #FFF3F2;
+}
+
+/* ---------- 空状态 ---------- */
+.empty-addr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 180rpx;
+}
+
+.empty-emoji {
+  display: block;
+  width: 176rpx;
+  height: 176rpx;
+  line-height: 168rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1rpx solid var(--line);
+  box-shadow: var(--shadow-card);
+  font-size: 76rpx;
+  margin-bottom: var(--sp-4);
+}
+
+.empty-addr .muted {
+  font-size: var(--fs-md);
+  color: var(--ink-3);
+}
+
+/* ---------- 底部固定大按钮 ---------- */
 .addr-footer {
-  position: fixed; left: 0; right: 0; bottom: 0; background: #fff;
-  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
-  box-shadow: 0 -4rpx 20rpx rgba(0,0,0,.06);
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1rpx solid var(--line);
+  box-shadow: 0 -6rpx 24rpx rgba(20, 24, 29, 0.05);
+}
+
+.addr-footer .btn-primary {
+  min-height: 96rpx;
+  line-height: 96rpx;
+  padding: 0;
+  letter-spacing: 1rpx;
 }

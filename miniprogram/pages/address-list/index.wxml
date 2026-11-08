@@ -11,7 +11,7 @@
         <view class="addr-actions">
           <text wx:if="{{!item.isDefault}}" data-id="{{item.id}}" bindtap="onSetDefault">设为默认</text>
           <text data-id="{{item.id}}" bindtap="onEdit">编辑</text>
-          <text data-id="{{item.id}}" bindtap="onDelete">删除</text>
+          <text data-id="{{item.id}}" bindtap="onDelete" class="danger">删除</text>
         </view>
       </view>
     </block>

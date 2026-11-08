@@ -1,33 +1,284 @@
-.detail-page { padding: 20rpx; }
-.head-card { padding: 24rpx; }
-.order-no { font-size: 28rpx; font-weight: 600; color: #333; }
-.item-row { padding: 16rpx 0; border-bottom: 1rpx solid #f4f4f4; }
-.item-left { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.item-name { font-size: 28rpx; }
-.spec { margin-top: 4rpx; }
-.item-right { display: flex; align-items: center; gap: 16rpx; }
-.item-price { font-size: 28rpx; color: #333; }
-.fee-row { padding: 8rpx 0; font-size: 28rpx; color: #555; }
-.fee-row.total { border-top: 1rpx solid #f0f0f0; margin-top: 8rpx; padding-top: 16rpx; font-weight: 600; color: #111; }
-.discount { color: #ff4d4f; }
-.points { color: #00A86B; font-weight: 700; font-size: 34rpx; }
-.info-row { display: flex; padding: 8rpx 0; font-size: 28rpx; color: #444; }
-.info-label { width: 100rpx; color: #999; flex-shrink: 0; }
-.info-value { flex: 1; }
-.actions { margin-top: 8rpx; }
-.actions .btn-primary { margin-bottom: 16rpx; }
-.btn-danger {
-  background: #fff; color: #ff4d4f; border: 2rpx solid #ffd6d6;
-  border-radius: 44rpx; text-align: center; padding: 20rpx; font-size: 28rpx; font-weight: 600;
+/* ==========================================================================
+   订单详情 · 纯样式重构
+   观感参考古茗点单：有存在感的状态头部、分段清晰的卡片、底部固定操作条。
+   只使用 app.wxss 的 token；WXML 中出现的类名全部保留。
+   ========================================================================== */
+
+.detail-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  /* 底部留出固定操作条的空间 */
+  padding: var(--sp-4) var(--sp-4) 200rpx;
+  background: var(--bg);
 }
-.modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; }
+
+.card {
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- 状态头部 ---------- */
+.head-card {
+  padding: var(--sp-5) var(--sp-4);
+  margin-bottom: var(--sp-4);
+  background: var(--brand-soft);
+  border: 1rpx solid var(--brand-line);
+  border-radius: var(--r-lg);
+  box-shadow: none;
+}
+.order-no {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.2rpx;
+  font-variant-numeric: tabular-nums;
+}
+.head-card .status {
+  padding: 8rpx 20rpx;
+  border-radius: var(--r-pill);
+}
+.head-card .muted {
+  display: block;
+  margin-top: var(--sp-2);
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 分段标题 ---------- */
+.section-title {
+  padding-left: var(--sp-2);
+  border-left: 6rpx solid var(--brand);
+  line-height: 1.2;
+}
+
+/* ---------- 商品明细 ---------- */
+.item-row {
+  padding: var(--sp-3) 0;
+  border-bottom: 1rpx solid var(--line-2);
+}
+.item-left {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--sp-3);
+}
+.item-name {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.spec {
+  display: block;
+  margin-top: 4rpx;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.item-right .muted {
+  min-width: 56rpx;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.item-price {
+  min-width: 120rpx;
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 费用明细 ---------- */
+.fee-row {
+  padding: var(--sp-1) 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.fee-row.total {
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1rpx solid var(--line);
+  color: var(--ink);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.fee-row.total .price {
+  color: var(--price);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.discount {
+  color: var(--price);
+  font-variant-numeric: tabular-nums;
+}
+.points {
+  color: var(--brand);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 配送信息 ---------- */
+.info-row {
+  display: flex;
+  align-items: flex-start;
+  padding: var(--sp-2) 0;
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+}
+.info-label {
+  flex-shrink: 0;
+  width: 120rpx;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.info-value {
+  flex: 1;
+  min-width: 0;
+}
+.info-row > text:last-child {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink-2);
+  text-align: right;
+  word-break: break-all;
+}
+
+/* ---------- 底部固定操作条 ---------- */
+.actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: var(--sp-3);
+  padding: 0 var(--sp-4);
+  background: var(--surface);
+  border-top: 1rpx solid var(--line);
+}
+/* 无可执行操作时（已完成 / 已取消）不留下空条 */
+.actions:empty {
+  display: none;
+}
+
+.actions .btn-primary {
+  flex: 1.6;
+  height: 96rpx;
+  line-height: 96rpx;
+  margin: var(--sp-3) 0 calc(var(--sp-3) + env(safe-area-inset-bottom));
+  padding: 0;
+  font-size: var(--fs-lg);
+  box-sizing: border-box;
+}
+.actions .btn-danger {
+  flex: 1;
+  height: 96rpx;
+  line-height: 94rpx;
+  margin: var(--sp-3) 0 calc(var(--sp-3) + env(safe-area-inset-bottom));
+  padding: 0;
+  color: var(--price);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  background: var(--line-2);
+  border: 1rpx solid var(--line-2);
+  border-radius: var(--r-pill);
+  text-align: center;
+  box-sizing: border-box;
+}
+.actions .btn-danger:active {
+  background: var(--line);
+}
+
+/* ---------- 取消确认弹窗 ---------- */
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(20, 24, 29, 0.45);
+  z-index: 30;
+}
 .confirm-modal {
-  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: 560rpx; background: #fff; border-radius: 24rpx; z-index: 31; overflow: hidden;
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 560rpx;
+  padding: 0;
+  background: var(--surface);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  z-index: 31;
 }
-.confirm-title { text-align: center; font-size: 32rpx; font-weight: 600; padding: 36rpx 0 8rpx; }
-.confirm-body { text-align: center; color: #666; font-size: 28rpx; padding: 8rpx 0 36rpx; }
-.confirm-actions { display: flex; border-top: 1rpx solid #f0f0f0; }
-.confirm-btn { flex: 1; text-align: center; padding: 28rpx 0; font-size: 30rpx; }
-.confirm-btn.cancel { color: #666; border-right: 1rpx solid #f0f0f0; }
-.confirm-btn.ok { color: #ff4d4f; font-weight: 600; }
+.confirm-title {
+  padding: var(--sp-6) var(--sp-4) var(--sp-1);
+  margin-bottom: 0;
+  text-align: center;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--ink);
+}
+.confirm-body {
+  padding: var(--sp-1) var(--sp-5) var(--sp-5);
+  text-align: center;
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+.confirm-actions {
+  display: flex;
+  gap: 0;
+  margin-top: 0;
+  border-top: 1rpx solid var(--line);
+}
+.confirm-btn {
+  flex: 1;
+  height: 96rpx;
+  line-height: 96rpx;
+  padding: 0;
+  text-align: center;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--ink-2);
+  background: transparent;
+  border-radius: 0;
+}
+.confirm-btn:active {
+  background: var(--line-2);
+}
+.confirm-btn.cancel {
+  color: var(--ink-3);
+  border-right: 1rpx solid var(--line);
+}
+.confirm-btn.ok {
+  color: var(--price);
+  font-weight: 600;
+  background: transparent;
+}

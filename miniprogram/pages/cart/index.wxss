@@ -1,32 +1,242 @@
-.cart-page { padding: 20rpx; min-height: 100vh; background: #f5f6f7; box-sizing: border-box; }
-.cart-header { padding: 4rpx 8rpx 20rpx; }
-.clear-btn { color: #ff4d4f; font-size: 26rpx; }
-.item { display: flex; padding: 20rpx; border-radius: 20rpx; }
-.item-img { width: 150rpx; height: 150rpx; border-radius: 16rpx; flex-shrink: 0; background: #f0f0f0; }
-.item-info { flex: 1; margin-left: 20rpx; display: flex; flex-direction: column; justify-content: space-between; }
-.item-top { display: flex; justify-content: space-between; align-items: flex-start; }
-.item-name { font-size: 30rpx; font-weight: 600; color: #222; flex: 1; }
-.item-del { color: #bbb; font-size: 40rpx; line-height: 1; padding: 0 6rpx; }
-.item-spec { margin-top: 6rpx; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.item-bottom { margin-top: 16rpx; }
-.item-price { font-size: 32rpx; }
-.qty-ctrl { display: flex; align-items: center; gap: 8rpx; }
+/* ==========================================================================
+   购物车
+   只从 app.wxss 的设计 token 取色 / 取距，不写死颜色。
+   页面内 WXML 的 class 全部保留，仅重写样式。
+   ========================================================================== */
+
+.cart-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: var(--sp-3) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-2));
+  background: var(--bg);
+}
+
+/* ---------- 顶部 ---------- */
+.cart-header {
+  align-items: center;
+  padding: 0 var(--sp-1) var(--sp-2);
+}
+.clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 88rpx;
+  padding: 0 var(--sp-1);
+  margin-right: calc(-1 * var(--sp-1));
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  transition: color 0.12s ease;
+}
+.clear-btn:active { color: var(--ink-2); }
+
+/* ---------- 条目卡片 ---------- */
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.item-img {
+  flex-shrink: 0;
+  width: 168rpx;
+  height: 168rpx;
+  border-radius: var(--r-md);
+  background: var(--line-2);
+}
+.item-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 168rpx;
+}
+
+.item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.item-name {
+  display: -webkit-box;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.item-del {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  /* 负边距把 88rpx 的点击区收进标题行，视觉上叉号仍落在右上角 */
+  margin: calc(-1 * var(--sp-3)) calc(-1 * var(--sp-2)) calc(-1 * var(--sp-4)) 0;
+  border-radius: 50%;
+  font-size: 40rpx;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--ink-4);
+  transition: color 0.12s ease;
+}
+.item-del:active { color: var(--ink-2); }
+
+.item-spec {
+  display: -webkit-box;
+  margin-top: var(--sp-1);
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--ink-3);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.item-bottom {
+  margin-top: var(--sp-3);
+}
+.item-price {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 数量控件（整颗胶囊，减号贴在浅底上，加号为品牌圆） ---------- */
+.qty-ctrl {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 88rpx;
+  background: var(--line-2);
+  border-radius: var(--r-pill);
+}
 .qty-btn {
-  width: 52rpx; height: 52rpx; line-height: 48rpx; text-align: center;
-  background: #f2f2f2; border-radius: 50%; font-size: 34rpx; color: #333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+  font-size: 36rpx;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-2);
+  background: transparent;
+  transition: background 0.12s ease, color 0.12s ease;
 }
-.qty-btn.plus { background: #00A86B; color: #fff; }
-.qty-num { min-width: 56rpx; text-align: center; font-size: 30rpx; }
+.qty-btn:active { background: var(--line); }
+.qty-btn.plus {
+  background: var(--brand);
+  color: var(--surface);
+  font-weight: 600;
+}
+.qty-btn.plus:active { background: var(--brand-dark); }
+.qty-num {
+  min-width: 56rpx;
+  padding: 0 2rpx;
+  text-align: center;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 空状态 ---------- */
+.empty-cart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 200rpx var(--sp-5) var(--sp-6);
+}
+.empty-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 208rpx;
+  height: 208rpx;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  box-shadow: var(--shadow-card);
+  font-size: 96rpx;
+  line-height: 1;
+}
+.empty-txt {
+  margin: var(--sp-4) 0 var(--sp-5);
+  font-size: var(--fs-md);
+  letter-spacing: 0.5rpx;
+  color: var(--ink-3);
+}
+.empty-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 320rpx;
+  min-height: 88rpx;
+  padding: 0;
+  font-size: var(--fs-lg);
+}
+
+/* ---------- 底部结算条：合计最重，按钮整颗胶囊 ---------- */
 .cart-footer {
-  position: fixed; left: 0; right: 0; bottom: 0; background: #fff;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
-  box-shadow: 0 -4rpx 20rpx rgba(0,0,0,.06);
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1rpx solid var(--line);
+  box-shadow: 0 -6rpx 24rpx rgba(20, 24, 29, 0.06);
 }
-.footer-left { display: flex; align-items: baseline; gap: 8rpx; }
-.footer-total { font-size: 40rpx; }
-.footer-btn { background: #00A86B; color: #fff; padding: 20rpx 56rpx; border-radius: 44rpx; font-size: 30rpx; font-weight: 600; }
-.empty-cart { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 180rpx; }
-.empty-emoji { font-size: 120rpx; }
-.empty-txt { color: #999; margin: 24rpx 0 40rpx; }
-.empty-btn { width: 300rpx; }
+.footer-left {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.footer-total {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.5rpx;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.footer-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 240rpx;
+  min-height: 88rpx;
+  padding: 0 var(--sp-5);
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  color: var(--surface);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.footer-btn:active {
+  background: var(--brand-dark);
+  transform: scale(0.98);
+}

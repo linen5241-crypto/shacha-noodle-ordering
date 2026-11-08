@@ -12,7 +12,13 @@
       </view>
     </view>
     <view class="member-bottom" wx:if="{{member.nextLevel}}">
-      <text>再得 {{member.nextLevel.need}} 积分升级 {{member.nextLevel.levelName}}</text>
+      <view class="member-progress">
+        <view class="member-progress-fill" style="width: {{member.progressPct}}%"></view>
+      </view>
+      <view class="member-bottom-row">
+        <text>再得 {{member.nextLevel.need}} 积分升级 {{member.nextLevel.levelName}}</text>
+        <text class="member-progress-pct">{{member.progressPct}}%</text>
+      </view>
     </view>
     <view class="member-bottom" wx:else>
       <text>已是最高等级会员</text>

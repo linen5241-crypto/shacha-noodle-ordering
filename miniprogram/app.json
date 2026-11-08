@@ -24,7 +24,7 @@
     "list": [
       {
         "pagePath": "pages/home/index",
-        "text": "首页",
+        "text": "点单",
         "iconPath": "images/home.png",
         "selectedIconPath": "images/home-active.png"
       },

@@ -1,12 +1,128 @@
-.points-page { padding: 20rpx; }
-.points-head {
-  background: linear-gradient(135deg, #00A86B 0%, #007a4d 100%);
-  border-radius: 24rpx; padding: 40rpx; color: #fff; text-align: center; margin-bottom: 20rpx;
+/* ==========================================================================
+   积分明细
+   顶部积分卡（品牌渐变）+ 流水列表：左侧「标题 / 时间」，右侧变动值。
+   注：WXML 目前固定输出 "+{{item.points}}"，且没有正负 class 钩子，
+   因此 .log-points 统一按进项配色；如需区分扣减，需在 WXML 上补 class
+   （例如 log-points minus），对应规则已预留在下方。
+   ========================================================================== */
+
+.points-page {
+  min-height: 100vh;
+  padding: var(--sp-4);
+  background: var(--bg);
+  box-sizing: border-box;
 }
-.points-num { display: block; font-size: 72rpx; font-weight: 700; }
-.points-label { font-size: 24rpx; opacity: .85; }
-.points-level { display: block; margin-top: 12rpx; font-size: 24rpx; opacity: .9; }
-.log-item { padding: 24rpx; }
-.log-remark { font-size: 28rpx; }
-.log-points { color: #00A86B; font-weight: 700; }
-.empty { text-align: center; padding: 100rpx 0; color: #999; }
+
+/* ---------- 积分卡 ---------- */
+.points-head {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-6) var(--sp-4) var(--sp-5);
+  border-radius: var(--r-xl);
+  background: var(--brand-dark);
+  background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+  box-shadow: 0 12rpx 32rpx rgba(20, 24, 29, 0.14);
+  text-align: center;
+  color: #fff;
+}
+
+.points-head::after {
+  content: '';
+  position: absolute;
+  top: -140rpx;
+  right: -110rpx;
+  width: 360rpx;
+  height: 360rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.points-num {
+  position: relative;
+  z-index: 1;
+  display: block;
+  font-size: 72rpx;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 1rpx;
+}
+
+.points-label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.points-level {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  margin-top: var(--sp-3);
+  padding: 4rpx 20rpx;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.18);
+  font-size: var(--fs-xs);
+  line-height: 1.7;
+  color: #fff;
+  letter-spacing: 0.5rpx;
+}
+
+/* ---------- 流水列表 ---------- */
+.list {
+  display: block;
+}
+
+.log-item {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-lg);
+  margin-bottom: var(--sp-2);
+}
+
+.log-item .flex-between {
+  gap: var(--sp-3);
+}
+
+.log-remark {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.log-points {
+  flex: none;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--brand);
+  letter-spacing: 0.5rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 预留：WXML 给负值行补 class="log-points minus" 后生效 */
+.log-points.minus {
+  color: var(--price);
+}
+
+.log-item .muted {
+  display: block;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.list .empty {
+  padding: 120rpx 0;
+  font-size: var(--fs-md);
+  color: var(--ink-3);
+}

@@ -1,34 +1,253 @@
-.checkout { padding: 20rpx; }
-.section-title { font-size: 30rpx; font-weight: 600; margin-bottom: 16rpx; color: #111; }
-.type-row { display: flex; gap: 20rpx; }
+/* ==========================================================================
+   结算页
+   只从 app.wxss 的设计 token 取色 / 取距，不写死颜色。
+   页面内 WXML 的 class 全部保留，仅重写样式。
+   ========================================================================== */
+
+.checkout {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: var(--sp-3) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-2));
+  background: var(--bg);
+}
+.checkout .card { margin-bottom: var(--sp-4); }
+
+/* ---------- 卡片标题：左侧一条品牌色短节，和首页分类条同一语言 ---------- */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: 0.5rpx;
+  color: var(--ink);
+}
+.section-title::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6rpx;
+  height: 26rpx;
+  border-radius: var(--r-pill);
+  background: var(--brand);
+}
+
+/* ---------- 取餐方式：两张可点的卡，选中后描边 + 浅底 ---------- */
+.type-row {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-1);
+}
 .type-btn {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 24rpx 0; border: 2rpx solid #e5e5e5; border-radius: 16rpx; font-size: 28rpx; color: #666;
-  transition: all .15s;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-height: 164rpx;
+  padding: var(--sp-3);
+  border: 2rpx solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
-.type-btn.active { border-color: #00A86B; color: #00A86B; background: #f0fdf4; font-weight: 600; }
-.type-emoji { font-size: 40rpx; margin-bottom: 8rpx; }
-.addr-selected { position: relative; padding: 20rpx; background: #f7f7f7; border-radius: 12rpx; }
-.addr-line1 { display: flex; align-items: center; gap: 16rpx; }
-.addr-name { font-size: 30rpx; font-weight: 600; }
-.addr-detail { margin-top: 8rpx; }
-.addr-arrow { position: absolute; right: 20rpx; top: 50%; transform: translateY(-50%); color: #bbb; font-size: 40rpx; }
-.link { color: #00A86B; margin-top: 12rpx; font-size: 26rpx; }
-.empty-addr { display: flex; align-items: center; justify-content: space-between; padding: 12rpx 0; }
-.btn-small { background: #00A86B; color: #fff; padding: 10rpx 24rpx; border-radius: 30rpx; font-size: 24rpx; }
-.input { width: 100%; padding: 16rpx; background: #f7f7f7; border-radius: 8rpx; box-sizing: border-box; }
-.textarea { width: 100%; height: 120rpx; padding: 16rpx; background: #f7f7f7; border-radius: 8rpx; box-sizing: border-box; }
-.fee-card { padding-bottom: 16rpx; }
-.fee-row { padding: 10rpx 0; font-size: 28rpx; color: #555; }
-.fee-row.total { border-top: 1rpx solid #f0f0f0; margin-top: 8rpx; padding-top: 16rpx; font-weight: 600; color: #111; }
-.discount { color: #ff4d4f; }
+.type-btn:active { transform: scale(0.99); }
+.type-btn.active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-weight: 600;
+}
+.type-emoji {
+  font-size: 44rpx;
+  line-height: 1;
+}
+
+/* ---------- 收货地址 ---------- */
+.addr-selected {
+  position: relative;
+  padding: var(--sp-3) var(--sp-6) var(--sp-3) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--line-2);
+  transition: background 0.12s ease;
+}
+.addr-selected:active { background: var(--line); }
+.addr-line1 {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.addr-name {
+  flex-shrink: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.addr-detail {
+  margin-top: var(--sp-1);
+  padding-right: var(--sp-1);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+.addr-arrow {
+  position: absolute;
+  top: 50%;
+  right: var(--sp-3);
+  transform: translateY(-50%);
+  font-size: 40rpx;
+  line-height: 1;
+  color: var(--ink-4);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 88rpx;
+  margin-top: var(--sp-1);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.5rpx;
+  color: var(--brand);
+}
+.link:active { opacity: 0.65; }
+
+.empty-addr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 88rpx;
+  padding: var(--sp-2) 0;
+}
+.btn-small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.5rpx;
+  color: var(--surface);
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+.btn-small:active {
+  background: var(--brand-dark);
+  transform: scale(0.98);
+}
+
+/* ---------- 输入 ---------- */
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 96rpx;
+  padding: 0 var(--sp-4);
+  border: 1rpx solid transparent;
+  border-radius: var(--r-md);
+  background: var(--line-2);
+  font-size: var(--fs-md);
+  color: var(--ink);
+}
+.textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 168rpx;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1rpx solid transparent;
+  border-radius: var(--r-md);
+  background: var(--line-2);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--ink);
+  resize: none;
+}
+
+/* ---------- 费用明细：左侧标签，右侧等宽数字右对齐 ---------- */
+.fee-card {
+  padding-top: var(--sp-4);
+  padding-bottom: var(--sp-4);
+}
+.fee-row {
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.fee-row.total {
+  margin-top: var(--sp-1);
+  padding-top: var(--sp-3);
+  padding-bottom: 0;
+  border-top: 1rpx solid var(--line);
+  font-weight: 600;
+  color: var(--ink);
+}
+.fee-row.total .price {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--ink);
+}
+.discount {
+  font-weight: 600;
+  color: var(--price);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 底部提交条 ---------- */
 .submit-bar {
-  position: fixed; left: 0; right: 0; bottom: 0; background: #fff;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
-  box-shadow: 0 -4rpx 20rpx rgba(0,0,0,0.06); z-index: 20;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1rpx solid var(--line);
+  box-shadow: 0 -6rpx 24rpx rgba(20, 24, 29, 0.06);
 }
-.submit-left { display: flex; align-items: baseline; gap: 8rpx; }
-.submit-total { font-size: 40rpx; }
-.submit-btn { background: #00A86B; color: #fff; padding: 20rpx 56rpx; border-radius: 44rpx; font-size: 30rpx; font-weight: 600; }
-.submit-btn:active { opacity: .85; }
+.submit-left {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.submit-total {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.5rpx;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.submit-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 240rpx;
+  min-height: 88rpx;
+  padding: 0 var(--sp-5);
+  border-radius: var(--r-pill);
+  background: var(--brand);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  color: var(--surface);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.submit-btn:active {
+  background: var(--brand-dark);
+  transform: scale(0.98);
+}

@@ -1,47 +1,105 @@
-<view class="home-wrap">
-  <view class="search-bar">
+<!-- 点单页：门店 + 自取/外卖 + 搜索 + 分类 + 菜品 + 悬浮购物车 -->
+<view class="page">
+
+  <!-- 顶部：门店信息 + 取餐方式 -->
+  <view class="topbar">
+    <view class="store-row">
+      <view class="store-main">
+        <view class="store-name-row">
+          <text class="store-name">{{store.name || '沙茶面小馆'}}</text>
+          <text class="store-chevron">›</text>
+        </view>
+        <view class="store-meta">
+          <text class="store-hours" wx:if="{{store.openTime}}">{{store.openTime}}–{{store.closeTime}} 营业</text>
+          <text class="store-dot" wx:if="{{store.openTime && store.address}}">·</text>
+          <text class="store-addr">{{store.address || '厦门市思明区'}}</text>
+        </view>
+      </view>
+      <view class="store-badge" wx:if="{{fulfillmentType==='pickup'}}">自取免配送费</view>
+      <view class="store-badge" wx:else>配送费 ¥{{store.deliveryFee || 0}}</view>
+    </view>
+
+    <view class="segmented">
+      <view class="segmented-item {{fulfillmentType==='pickup'?'active':''}}" data-type="pickup" bindtap="onTypeTap">到店自取</view>
+      <view class="segmented-item {{fulfillmentType==='delivery'?'active':''}}" data-type="delivery" bindtap="onTypeTap">外卖配送</view>
+    </view>
+
     <view class="search-box">
       <text class="search-icon">🔍</text>
       <input class="search-input" placeholder="搜索菜品" value="{{keyword}}" bindinput="onSearch" confirm-type="search" />
+      <text class="search-clear" wx:if="{{keyword}}" bindtap="onClearSearch">✕</text>
     </view>
   </view>
+
+  <!-- 主体：分类 + 菜品 -->
   <view class="home">
     <view class="cat-sidebar">
       <scroll-view scroll-y class="cat-scroll">
         <block wx:for="{{categories}}" wx:key="id">
-          <view class="cat-item {{activeCat===item.id?'active':''}}" data-id="{{item.id}}" bindtap="onCatTap">{{item.name}}</view>
+          <view class="cat-item {{activeCat===item.id?'active':''}}" data-id="{{item.id}}" bindtap="onCatTap">
+            <text class="cat-text">{{item.name}}</text>
+          </view>
         </block>
       </scroll-view>
     </view>
+
     <scroll-view scroll-y class="dish-list" scroll-with-animation>
       <block wx:for="{{dishes}}" wx:key="id">
         <view class="dish-card-item">
           <image class="dish-img" src="{{item.image || '/images/placeholder.png'}}" mode="aspectFill"></image>
+
           <view class="dish-info">
-            <text class="dish-name">{{item.name}}</text>
-            <text class="dish-desc muted">{{item.description}}</text>
-            <text wx:if="{{item.specs && item.specs.length}}" class="spec-hint muted">可选规格</text>
-            <view class="flex-between dish-bottom">
-              <text class="price">¥{{item.price}}</text>
+            <view class="dish-name-row">
+              <text class="dish-name">{{item.name}}</text>
+              <text class="chip chip-brand" wx:if="{{index===0 && !keyword}}">招牌</text>
+            </view>
+
+            <text class="dish-desc">{{item.description}}</text>
+
+            <view class="dish-tags">
+              <text class="chip chip-line" wx:if="{{item.specs && item.specs.length}}">可选规格</text>
+              <text class="chip chip-warn" wx:if="{{item.stock > 0 && item.stock < 10}}">仅剩 {{item.stock}} 件</text>
+              <text class="chip chip-line" wx:if="{{item.sales > 0}}">已售 {{item.sales}}</text>
+            </view>
+
+            <view class="dish-bottom">
+              <view class="dish-price-wrap">
+                <text class="price dish-price">¥{{item.price}}</text>
+                <text class="dish-price-from" wx:if="{{item.specs && item.specs.length}}">起</text>
+              </view>
               <view class="add-btn" data-index="{{index}}" bindtap="onAddTap">+</view>
             </view>
           </view>
         </view>
       </block>
-      <view wx:if="{{loading}}" class="empty" style="padding-top:40rpx;">加载中...</view>
-      <view wx:if="{{!loading && dishes.length===0}}" class="empty">暂无菜品</view>
-      <view style="height:120rpx;"></view>
+
+      <view wx:if="{{loading}}" class="empty" style="padding-top:40rpx;">加载中…</view>
+      <view wx:if="{{!loading && dishes.length===0}}" class="empty">
+        <text wx:if="{{keyword}}">没有找到「{{keyword}}」</text>
+        <text wx:else>该分类暂无菜品</text>
+      </view>
+      <view style="height:180rpx;"></view>
     </scroll-view>
   </view>
-</view>
-<view class="cart-bar" wx:if="{{cartCount>0}}">
-  <view class="cb-left" bindtap="onGoCart">
-    <view class="cb-badge">{{cartCount}}</view>
-    <text class="cb-total">¥{{cartTotal}}</text>
+
+  <!-- 悬浮购物车条 -->
+  <view class="cart-bar" wx:if="{{cartCount>0}}" bindtap="onGoCart">
+    <view class="cb-left">
+      <view class="cb-orb">
+        <text class="cb-orb-icon">🛒</text>
+        <view class="cb-badge">{{cartCount}}</view>
+      </view>
+      <view class="cb-summary">
+        <text class="cb-total">¥{{cartTotal}}</text>
+        <text class="cb-hint" wx:if="{{fulfillmentType==='delivery' && store.minOrderAmount > 0}}">起送 ¥{{store.minOrderAmount}}</text>
+        <text class="cb-hint" wx:else>已选 {{cartCount}} 件</text>
+      </view>
+    </view>
+    <view class="cb-btn">去结算</view>
   </view>
-  <view class="cb-btn" bindtap="onGoCart">去结算</view>
 </view>
 
+<!-- 规格弹窗 -->
 <view class="modal-mask" wx:if="{{showModal}}" bindtap="onModalCancel"></view>
 <view class="spec-modal" wx:if="{{showModal}}">
   <view class="modal-title">{{currentDish.name}}</view>
@@ -51,14 +109,17 @@
         <text class="spec-name">{{spec.name}}</text>
         <view class="spec-opts">
           <block wx:for="{{spec.options}}" wx:key="name" wx:for-item="opt">
-            <view class="spec-opt {{selectedSpecs[spec.name]===opt.name?'active':''}}" data-spec="{{spec.name}}" data-opt="{{opt.name}}" bindtap="onSpecTap">{{opt.name}}{{opt.priceDelta>0?'+¥'+opt.priceDelta:''}}{{opt.priceDelta<0?'-¥'+(-opt.priceDelta):''}}</view>
+            <view class="spec-opt {{selectedSpecs[spec.name]===opt.name?'active':''}}" data-spec="{{spec.name}}" data-opt="{{opt.name}}" bindtap="onSpecTap">{{opt.name}}{{opt.priceDelta>0?' +¥'+opt.priceDelta:''}}{{opt.priceDelta<0?' −¥'+(-opt.priceDelta):''}}</view>
           </block>
         </view>
       </view>
     </block>
   </scroll-view>
   <view class="modal-footer">
-    <text class="modal-price">¥{{modalPrice}}</text>
+    <view class="modal-price-wrap">
+      <text class="modal-price">¥{{modalPrice}}</text>
+      <text class="modal-price-note">已含规格加价</text>
+    </view>
     <view class="modal-btn" bindtap="onModalConfirm">加入购物车</view>
   </view>
 </view>

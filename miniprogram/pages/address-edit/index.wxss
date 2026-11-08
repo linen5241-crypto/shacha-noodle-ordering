@@ -1,7 +1,69 @@
-.edit-page { padding: 20rpx; min-height: 100vh; background: #f5f6f7; box-sizing: border-box; }
-.form-card { padding: 8rpx 24rpx; border-radius: 20rpx; }
-.field { display: flex; align-items: center; padding: 28rpx 0; border-bottom: 1rpx solid #f4f4f4; }
-.field.last { border-bottom: none; }
-.field-label { width: 160rpx; color: #333; font-size: 28rpx; }
-.field-input { flex: 1; font-size: 28rpx; }
-.save-bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom)); box-shadow: 0 -4rpx 20rpx rgba(0,0,0,.06); }
+/* ==========================================================================
+   收货地址编辑
+   表单行：固定标签列 + 自适应输入，分隔线用最轻的 --line-2
+   保存按钮固定在底部安全区之上。
+   ========================================================================== */
+
+.edit-page {
+  min-height: 100vh;
+  padding: var(--sp-4);
+  padding-bottom: calc(160rpx + env(safe-area-inset-bottom));
+  background: var(--bg);
+  box-sizing: border-box;
+}
+
+/* 卡片横向只留内边距，分隔线不贴卡片边缘 */
+.form-card {
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-lg);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 104rpx;
+  padding: var(--sp-1) 0;
+  border-bottom: 1rpx solid var(--line-2);
+}
+
+.field.last {
+  border-bottom: none;
+  justify-content: space-between;
+}
+
+.field-label {
+  flex: none;
+  width: 176rpx;
+  font-size: var(--fs-md);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.field-input {
+  flex: 1;
+  min-width: 0;
+  height: 88rpx;
+  font-size: var(--fs-md);
+  color: var(--ink);
+  text-align: left;
+}
+
+/* ---------- 底部固定保存按钮 ---------- */
+.save-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1rpx solid var(--line);
+  box-shadow: 0 -6rpx 24rpx rgba(20, 24, 29, 0.05);
+}
+
+.save-bar .btn-primary {
+  min-height: 96rpx;
+  line-height: 96rpx;
+  padding: 0;
+  letter-spacing: 1rpx;
+}

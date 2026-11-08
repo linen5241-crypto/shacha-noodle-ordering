@@ -23,6 +23,11 @@ Page({
     discountEstimate: '0.00'
   },
   onLoad() {
+    // 沿用点单页选定的取餐方式
+    const saved = wx.getStorageSync('fulfillment');
+    if (saved === 'pickup' || saved === 'delivery') {
+      this.setData({ fulfillmentType: saved });
+    }
     auth.ensureLogin().then(() => {
       this.loadAddresses();
       this.loadStore();

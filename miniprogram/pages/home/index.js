@@ -5,6 +5,7 @@ Page({
   data: {
     categories: [],
     activeCat: null,
+    activeCatName: '',
     dishes: [],
     cartCount: 0,
     cartTotal: 0,
@@ -15,11 +16,39 @@ Page({
     loading: false,
     keyword: "",
     allDishes: [],
-    allDishesAll: null
+    allDishesAll: null,
+    store: null,
+    fulfillmentType: 'delivery'
   },
   onLoad() {
+    // 取餐方式在点单页选定后贯穿到结算页（古茗同款交互）
+    const saved = wx.getStorageSync('fulfillment');
+    if (saved === 'pickup' || saved === 'delivery') {
+      this.setData({ fulfillmentType: saved });
+    }
+    this.loadStore();
     this.loadCategories();
     this.refreshCart();
+  },
+  loadStore() {
+    api.getStore().then((s) => {
+      if (!s) return;
+      // 后端返回 HH:MM:SS，展示用 HH:MM
+      const hm = (t) => (typeof t === 'string' ? t.slice(0, 5) : t);
+      this.setData({
+        store: Object.assign({}, s, { openTime: hm(s.openTime), closeTime: hm(s.closeTime) })
+      });
+    }).catch(() => {});
+  },
+  onTypeTap(e) {
+    const type = e.currentTarget.dataset.type;
+    if (!type || type === this.data.fulfillmentType) return;
+    this.setData({ fulfillmentType: type });
+    wx.setStorageSync('fulfillment', type);
+  },
+  onClearSearch() {
+    this.setData({ keyword: '' });
+    this.applyFilter();
   },
   onShow() { this.refreshCart(); },
   onPullDownRefresh() {
@@ -30,7 +59,7 @@ Page({
       const cats = list || [];
       this.setData({ categories: cats });
       if (cats.length) {
-        this.setData({ activeCat: cats[0].id });
+        this.setData({ activeCat: cats[0].id, activeCatName: cats[0].name });
         this.loadDishes(cats[0].id);
       } else {
         this.useMockCats();
@@ -39,7 +68,7 @@ Page({
   },
   useMockCats() {
     const mock = [{id:1,name:"热销推荐"},{id:2,name:"经典沙茶面"},{id:3,name:"加料小食"},{id:4,name:"饮品"}];
-    this.setData({ categories: mock, activeCat: 1 });
+    this.setData({ categories: mock, activeCat: 1, activeCatName: mock[0].name });
     this.loadDishes(1);
   },
   loadDishes(catId) {
@@ -77,7 +106,8 @@ Page({
   },
   onCatTap(e) {
     const id = e.currentTarget.dataset.id;
-    this.setData({ activeCat: id, dishes: [], loading: false });
+    const cat = (this.data.categories || []).find((c) => c.id === id);
+    this.setData({ activeCat: id, activeCatName: cat ? cat.name : '', dishes: [], loading: false });
     this.loadDishes(id);
   },
   onAddTap(e) {

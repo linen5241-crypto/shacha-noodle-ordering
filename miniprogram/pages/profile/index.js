@@ -16,6 +16,13 @@ Page({
     api.getMemberSummary().then((m) => {
       if (!m) return;
       m.discountText = m.discount < 1 ? (m.discount * 10).toFixed(1) : '';
+      // 升级进度：当前积分 / 下一等级门槛（= 当前积分 + 还差积分）
+      if (m.nextLevel && m.nextLevel.need > 0) {
+        const target = m.points + m.nextLevel.need;
+        m.progressPct = target > 0 ? Math.min(100, Math.round((m.points / target) * 100)) : 0;
+      } else {
+        m.progressPct = 100;
+      }
       this.setData({ member: m });
     }).catch(() => {});
   },
