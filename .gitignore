@@ -1,0 +1,11 @@
+node_modules/
+.env
+*.log
+automation/shots/
+automation/node_modules/
+dist/
+miniprogram/project.private.config.json
+preview-qr.png
+preview-qr-real.png
+preview-info.json
+.upload_state.json
