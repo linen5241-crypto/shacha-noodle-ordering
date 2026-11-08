@@ -15,6 +15,8 @@ Page({
     selectedSpecs: {},
     modalPrice: 0,
     loading: false,
+    loadError: '',
+    loadErrorDetail: '',
     keyword: "",
     allDishes: [],
     allDishesAll: null,
@@ -85,52 +87,39 @@ Page({
   loadCategories() {
     return api.getCategories().then(list => {
       const cats = list || [];
-      this.setData({ categories: cats });
+      this.setData({ categories: cats, loadError: '', loadErrorDetail: '' });
       if (cats.length) {
         this.setData({ activeCat: cats[0].id, activeCatName: cats[0].name });
         this.loadDishes(cats[0].id);
       } else {
-        this.useMockCats();
+        this.setData({ loadError: '门店还没有配置分类' });
       }
-    }).catch(() => this.useMockCats());
-  },
-  useMockCats() {
-    const mock = [{id:1,name:"热销推荐"},{id:2,name:"经典沙茶面"},{id:3,name:"加料小食"},{id:4,name:"饮品"}];
-    this.setData({ categories: mock, activeCat: 1, activeCatName: mock[0].name });
-    this.loadDishes(1);
+    }).catch((err) => {
+      this.setData({
+        categories: [],
+        loadError: '门店数据加载失败，请检查网络后重试',
+        loadErrorDetail: (err && (err.errMsg || err.message)) || ''
+      });
+    });
   },
   loadDishes(catId) {
     this.setData({ loading: true, dishes: [] });
     api.getDishes(catId).then(list => {
-      this.setData({ loading: false, allDishes: list && list.length ? list : [] });
-      if (!(list && list.length)) this.useMockDishes(catId);
-      else this.applyFilter();
-    }).catch(() => {
-      this.setData({ loading: false });
-      this.useMockDishes(catId);
+      this.setData({ loading: false, allDishes: list || [], loadError: '', loadErrorDetail: '' });
+      this.applyFilter();
+    }).catch((err) => {
+      this.setData({
+        loading: false,
+        allDishes: [],
+        loadError: '菜品加载失败，请检查网络后重试',
+        loadErrorDetail: (err && (err.errMsg || err.message)) || ''
+      });
+      this.applyFilter();
     });
   },
-  useMockDishes(catId) {
-    const mockMap = {
-      1: [
-        {id:101,name:"经典沙茶面",price:18.0,image:"/images/dish1.png",description:"浓郁沙茶汤底，配菜丰富",categoryId:catId,specs:[{name:"面条",options:[{name:"细面",priceDelta:0},{name:"粗面",priceDelta:0},{name:"米粉",priceDelta:0}]},{name:"份量",options:[{name:"标准",priceDelta:0},{name:"大份",priceDelta:6}]},{name:"辣度",options:[{name:"不辣",priceDelta:0},{name:"微辣",priceDelta:0},{name:"中辣",priceDelta:0}]}],stock:99},
-        {id:102,name:"海鲜沙茶面",price:26.0,image:"/images/dish2.png",description:"鲜虾+花蛤+鱼丸",categoryId:catId,specs:[{name:"面条",options:[{name:"细面",priceDelta:0},{name:"粗面",priceDelta:0}]},{name:"辣度",options:[{name:"不辣",priceDelta:0},{name:"微辣",priceDelta:0},{name:"中辣",priceDelta:0}]}],stock:99}
-      ],
-      2: [
-        {id:201,name:"牛肉沙茶面",price:22.0,image:"/images/dish3.png",description:"现切牛肉片",categoryId:catId,specs:[{name:"面条",options:[{name:"细面",priceDelta:0},{name:"米粉",priceDelta:0}]},{name:"辣度",options:[{name:"不辣",priceDelta:0},{name:"微辣",priceDelta:0}]}],stock:99}
-      ],
-      3: [
-        {id:301,name:"加蛋",price:3.0,image:"/images/dish4.png",description:"煎蛋/卤蛋",categoryId:catId,specs:[],stock:99},
-        {id:302,name:"加肉",price:6.0,image:"/images/dish4.png",description:"牛肉片/猪肉片",categoryId:catId,specs:[{name:"类型",options:[{name:"牛肉",priceDelta:0},{name:"猪肉",priceDelta:-1}]}],stock:99},
-        {id:303,name:"加海鲜",price:8.0,image:"/images/dish4.png",description:"虾/花蛤",categoryId:catId,specs:[],stock:99}
-      ],
-      4: [
-        {id:401,name:"古茗奶茶",price:12.0,image:"/images/dish5.png",description:"古茗同款奶茶",categoryId:catId,specs:[{name:"规格",options:[{name:"中杯",priceDelta:0},{name:"大杯",priceDelta:3}]},{name:"糖度",options:[{name:"正常糖",priceDelta:0},{name:"少糖",priceDelta:0},{name:"无糖",priceDelta:0}]},{name:"冰度",options:[{name:"正常冰",priceDelta:0},{name:"少冰",priceDelta:0},{name:"去冰",priceDelta:0}]}],stock:99},
-        {id:402,name:"柠檬水",price:8.0,image:"/images/dish5.png",description:"鲜榨柠檬",categoryId:catId,specs:[],stock:99}
-      ]
-    };
-    this.setData({ allDishes: mockMap[catId] || mockMap[1] });
-    this.applyFilter();
+  onRetry() {
+    this.setData({ loadError: '', loadErrorDetail: '' });
+    this.loadCategories();
   },
   onCatTap(e) {
     const id = e.currentTarget.dataset.id;

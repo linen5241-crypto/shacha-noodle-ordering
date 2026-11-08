@@ -280,3 +280,36 @@
   font-size: var(--fs-xs);
   color: var(--ink-3);
 }
+
+/* ---------- 加载失败提示 ---------- */
+.load-error {
+  margin: var(--sp-4) var(--sp-4) 0;
+  padding: var(--sp-5) var(--sp-4);
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1rpx solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  text-align: center;
+}
+.load-error-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.load-error-detail {
+  font-size: var(--fs-xs);
+  color: var(--ink-4);
+  word-break: break-all;
+}
+.load-error-btn {
+  margin-top: var(--sp-2);
+  padding: 16rpx 40rpx;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}

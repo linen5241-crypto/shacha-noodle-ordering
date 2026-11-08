@@ -7,6 +7,13 @@
     <text class="pause-sub">可以先看看菜单，恢复接单后再下单</text>
   </view>
 
+  <!-- 加载失败提示（不再用假数据兜底） -->
+  <view wx:if="{{loadError}}" class="load-error">
+    <text class="load-error-title">{{loadError}}</text>
+    <text wx:if="{{loadErrorDetail}}" class="load-error-detail">{{loadErrorDetail}}</text>
+    <view class="load-error-btn" bindtap="onRetry">重新加载</view>
+  </view>
+
   <!-- 顶部：营销图 + 点单/外送 + 搜索 -->
   <view class="topbar">
     <swiper class="banner"

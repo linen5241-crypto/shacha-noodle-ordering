@@ -28,7 +28,12 @@
         <view wx:if="{{item.status==='pending'||item.status==='paid'}}" class="btn-cancel" catchtap="onCancelTap" data-id="{{item.orderId}}">取消订单</view>
       </view>
     </block>
-    <view wx:if="{{!orders.length}}" class="empty">暂无订单</view>
+    <view wx:if="{{loadError}}" class="load-error">
+      <text class="load-error-title">{{loadError}}</text>
+      <text wx:if="{{loadErrorDetail}}" class="load-error-detail">{{loadErrorDetail}}</text>
+      <view class="load-error-btn" data-key="{{activeTab}}" bindtap="onTabTap">重新加载</view>
+    </view>
+    <view wx:elif="{{!orders.length}}" class="empty">暂无订单</view>
   </view>
 </view>
 

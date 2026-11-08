@@ -26,7 +26,11 @@ function request(method, path, data, needAuth = true) {
         }
       },
       fail(err) {
-        wx.showToast({ title: '网络错误', icon: 'none' });
+        // 把真实错误暴露出来，否则「网络错误」无法定位
+        // 常见：request:fail url not in domain list（域名未配置）、超时、DNS 失败
+        const raw = (err && (err.errMsg || err.message)) || '网络错误';
+        console.error('[api] 请求失败', method, path, raw, err);
+        wx.showToast({ title: String(raw).slice(0, 60), icon: 'none', duration: 4000 });
         reject(err);
       }
     });

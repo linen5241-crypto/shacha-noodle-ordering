@@ -30,7 +30,7 @@ function fmtTime(v) {
 }
 
 Page({
-  data: { tabs: STATUS_TABS, activeTab: '', orders: [], showCancel: false, pendingId: null },
+  data: { tabs: STATUS_TABS, activeTab: '', orders: [], showCancel: false, pendingId: null, loadError: '', loadErrorDetail: '' },
   onLoad() { this.loadOrders(); },
   onShow() { this.loadOrders(); },
   onTabTap(e) {
@@ -44,11 +44,13 @@ Page({
         createdAtText: fmtTime(o.createdAt),
         fulfillmentText: fulfillment.labelOf(o.fulfillmentType)
       }));
-      this.setData({ orders: arr });
-    }).catch(() => {
-      this.setData({ orders: [
-        { orderId: 1, orderNo: 'O001', totalAmount: 46.5, status: 'paid', statusLabel: '待接单', createdAtText: '01-01 12:00', itemsCount: 3 }
-      ]});
+      this.setData({ orders: arr, loadError: '', loadErrorDetail: '' });
+    }).catch((err) => {
+      this.setData({
+        orders: [],
+        loadError: '订单加载失败，请检查网络后重试',
+        loadErrorDetail: (err && (err.errMsg || err.message)) || ''
+      });
     });
   },
   onOrderTap(e) {
