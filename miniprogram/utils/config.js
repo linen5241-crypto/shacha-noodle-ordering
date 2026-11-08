@@ -1,18 +1,19 @@
 // 后端地址配置
 //
-// 开发（开发者工具 / 真机预览）：走本机或局域网
-// 正式版（release）：走已备案的线上域名
-//
-// 小程序会根据当前版本自动选择，不需要手动改。
+// 已打通公网：https://api.lin11.top（Cloudflare Tunnel → 本机 localhost:3000）
+// 开发 / 真机 / 体验版 / 正式版 全部走同一个公网地址，
+// 这样手机用 4G/5G、或不在同一 Wi-Fi 也能正常使用。
 
-const LAN_IP = '192.168.31.157'; // 真机预览时填电脑局域网 IP，如 '192.168.31.157'
-
-// 临时公网地址（Cloudflare 隧道等）。填了就优先生效，用于「不在同一局域网」时测试。
-// 留空则按版本自动选择：正式版走 PROD_URL，其余走 LAN_IP / localhost。
-const API_OVERRIDE = 'https://frontier-normally-spice-fort.trycloudflare.com/api/v1';
-
-// 线上地址：域名备案通过后填这里，正式版自动启用
 const PROD_URL = 'https://api.lin11.top/api/v1';
+
+// 调试用：想临时直连本机后端时，把下面改成 'http://192.168.x.x:3000/api/v1'
+const API_OVERRIDE = '';
+
+// 是否所有环境都用公网域名（推荐 true）
+const USE_PUBLIC_FOR_ALL = true;
+
+// 本机/局域网后端（仅当 USE_PUBLIC_FOR_ALL = false 时生效）
+const LAN_IP = '192.168.31.157';
 
 function detectEnvVersion() {
   try {
@@ -25,6 +26,7 @@ function detectEnvVersion() {
 
 function resolveBaseUrl() {
   if (API_OVERRIDE) return API_OVERRIDE.replace(/\/+$/, '');
+  if (USE_PUBLIC_FOR_ALL) return PROD_URL;
   const envVersion = detectEnvVersion();
   if (envVersion === 'release') return PROD_URL;
   if (LAN_IP) return 'http://' + LAN_IP + ':3000/api/v1';
