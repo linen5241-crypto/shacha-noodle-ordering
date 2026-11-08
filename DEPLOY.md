@@ -9,6 +9,26 @@
 
 API 和商家后台**同一个端口**，不用单独起前端。
 
+### 开机 / 登录自启
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-autostart.ps1
+```
+
+注册到 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`，用户登录后静默启动
+MariaDB + API + Cloudflare 隧道，日志写 `logs\stack.log`。
+
+取消：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-autostart.ps1 -Uninstall
+```
+
+⚠ 三个限制，都不是能绕过去的：
+- 只在**登录后**触发，不是开机触发；无人值守要配自动登录
+- 本机没有管理员权限，`schtasks` 创建计划任务会被拒绝
+- 往启动文件夹写 `.vbs` 被系统策略拦截，所以改用注册表 Run 键
+
 ### 一条命令启动
 
 ```powershell
