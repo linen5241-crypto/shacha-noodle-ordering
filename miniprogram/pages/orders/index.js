@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const fulfillment = require('../../utils/fulfillment');
 
 const STATUS_MAP = {
   pending: '待支付',
@@ -40,7 +41,8 @@ Page({
     api.getOrders(this.data.activeTab).then((list) => {
       const arr = (list || []).map((o) => Object.assign({}, o, {
         statusLabel: STATUS_MAP[o.status] || o.status,
-        createdAtText: fmtTime(o.createdAt)
+        createdAtText: fmtTime(o.createdAt),
+        fulfillmentText: fulfillment.labelOf(o.fulfillmentType)
       }));
       this.setData({ orders: arr });
     }).catch(() => {

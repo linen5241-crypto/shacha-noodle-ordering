@@ -211,3 +211,17 @@
   font-weight: 600;
   background: transparent;
 }
+
+/* ---------- 订单类型 / 桌号 ---------- */
+.order-meta-left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.meta-table {
+  font-size: var(--fs-xs);
+  color: var(--accent-deep);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+

@@ -286,3 +286,64 @@ node verify.js       # 63 项；截图落在 automation/shots/
 3. 地址编辑页的 switch 颜色是 WXML 里写死的 `#00A86B`（组件要求 `#rrggbb`），
    与 `--brand` `#00A85A` 有极轻微色差，CSS 无法覆盖。
 4. 营销图是轮播占位，没有点击跳转目标（因为没有真实的营销落地页）。
+
+---
+
+## 10. 2026-11-08 取餐方式改为「堂食优先」（业务逻辑调整）
+
+### 10.1 为什么改
+
+沙茶面是快餐面馆，**走进去坐下吃是主场景**，照搬古茗的「自取/外卖」二选一不合适。
+所以取餐方式改为：
+
+| 方式 | 值 | 默认显示 | 说明 |
+|---|---|---|---|
+| 堂食 | `dinein` | ✅ 默认选中，排第一 | 必须填桌号；无配送费；不需要地址 |
+| 外带自取 | `pickup` | ❌ 默认隐藏 | 后台能力保留，`utils/config.js` 的 `ENABLE_PICKUP` 改 `true` 即开放 |
+| 外卖配送 | `delivery` | ✅ 排在右边 | 需要地址；收配送费；校验起送价 |
+
+界面顺序即数组顺序（堂食在最左）。
+
+### 10.2 桌号
+
+- `orders` 表新增 `table_no VARCHAR(16)`；`fulfillment_type` 枚举加上 `dinein`。
+- 顾客扫码进入时自动带入桌号（`miniprogram/app.js`）：
+  - 小程序码 `scene`：`tableA12` / `table=A12`（URL 编码）
+  - 普通链接 / 开发调试：`?table=A12`
+  - 解析到后写入 storage，点单页和结算页都会预填；允许顾客手改。
+- **开发调试怎么带参数**：微信开发者工具 → 编译模式 → 自定义编译条件 →
+  启动参数填 `table=A12`。
+- **生产环境生成桌牌码**：需要 AppID + AppSecret 调微信
+  [`wxacode.getUnlimited`](https://developers.weixin.qq.com/miniprogram/dev/OpenApiDoc/qrcode-link/qr-code/getUnlimitedQRCode.html)
+  接口，`scene` 传 `tableA12`（最长 32 字符），把返回的图片打印成桌牌即可。
+  本项目目前**没有实现生成脚本**（缺商户 AppID/Secret），只实现了接收与解析。
+
+### 10.3 商家后台
+
+`admin/src/pages/Orders.jsx`：
+- 订单列表新增「类型」「桌号」两列，桌号加粗——后厨一眼能看到哪桌。
+- 订单详情修复了一个 bug：原来类型判断是 `delivery ? 外卖配送 : 到店自取`，
+  堂食单会被错误显示为「到店自取」。现在三种类型分别显示。
+
+### 10.4 数据库迁移
+
+已有库执行：
+
+```bash
+cd server && npm run db:migrate
+```
+
+会自动把 `fulfillment_type` 枚举扩展为 `dinein/delivery/pickup` 并新增 `table_no`。
+新库直接用 `server/sql/schema.sql`。
+
+### 10.5 验证
+
+- 小程序端到端：**70 项全通过**（新增堂食默认、桌号写入、类型显示等断言）。
+- 后端回归：**88 项全通过**（`pickup` 仍可用，只是小程序端不展示）。
+- 结算页断言改为：默认堂食、取餐方式 2 项、桌号必填、提交后订单 `fulfillmentType=dinein` 且 `tableNo=A12`。
+
+### 10.6 注意
+
+- 端到端脚本里手机号输入框必须用 `.phone-input` 定位——`checkout` 页现在有两个
+  `.input`（桌号 + 手机号），用 `.input` 会选中桌号。
+- `verify.js` 开头会清掉 `fulfillment` / `tableNo` 这两个 storage key，保证从默认态开始。

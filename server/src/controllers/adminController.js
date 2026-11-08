@@ -20,6 +20,8 @@ async function listOrders(req, res) {
   const list = rows.map((row) => ({
     orderId: row.id,
     orderNo: row.order_no,
+    fulfillmentType: row.fulfillment_type,
+    tableNo: row.table_no,
     userId: row.user_id,
     totalAmount: Number(row.total_amount),
     status: row.status,
@@ -42,6 +44,7 @@ async function getOrder(req, res) {
       orderNo: order.order_no,
       userId: order.user_id,
       fulfillmentType: order.fulfillment_type,
+      tableNo: order.table_no,
       addressId: order.address_id,
       addressText: order.address_text,
       discountAmount: Number(order.discount_amount || 0),

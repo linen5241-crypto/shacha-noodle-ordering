@@ -16,6 +16,28 @@ async function addColumn(conn, table, column, ddl) {
   }
 }
 
+/** 确保 ENUM 列包含全部取值（用于新增「堂食」） */
+async function ensureEnum(conn, table, column, values) {
+  const [rows] = await conn.query(
+    'SELECT COLUMN_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+    [table, column]
+  );
+  if (!rows.length) return;
+  const current = String(rows[0].t || '');
+  const missing = values.filter((v) => current.indexOf("'" + v + "'") < 0);
+  if (!missing.length) return;
+  const list = current.match(/'([^']*)'/g) || [];
+  const all = [];
+  for (const quoted of list) {
+    const v = quoted.slice(1, -1);
+    if (all.indexOf(v) < 0) all.push(v);
+  }
+  for (const v of values) if (all.indexOf(v) < 0) all.push(v);
+  const enumSql = all.map((v) => "'" + v.replace(/'/g, "''") + "'").join(',');
+  await conn.query('ALTER TABLE ' + table + ' MODIFY COLUMN ' + column + " ENUM(" + enumSql + ') NOT NULL');
+  console.log('extended enum ' + table + '.' + column + ' -> ' + all.join('/'));
+}
+
 async function main() {
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST || 'localhost',
@@ -33,6 +55,10 @@ async function main() {
   await addColumn(conn, 'orders', 'discount_amount', 'DECIMAL(10,2) NOT NULL DEFAULT 0');
   await addColumn(conn, 'orders', 'points_earned', 'INT NOT NULL DEFAULT 0');
   await addColumn(conn, 'orders', 'address_text', 'VARCHAR(255)');
+
+  // 堂食：新增履约类型 + 桌号
+  await ensureEnum(conn, 'orders', 'fulfillment_type', ['dinein', 'delivery', 'pickup']);
+  await addColumn(conn, 'orders', 'table_no', 'VARCHAR(16) AFTER address_id');
 
   await conn.query(
     'CREATE TABLE IF NOT EXISTS points_log (' +

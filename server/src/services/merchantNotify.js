@@ -2,10 +2,13 @@ const url = process.env.MERCHANT_WEBHOOK_URL || '';
 
 function isConfigured() { return Boolean(url); }
 
+const TYPE_LABEL = { dinein: '堂食', pickup: '外带自取', delivery: '外卖配送' };
+
 function buildText(order) {
   const lines = [];
   lines.push('【新订单】' + order.orderNo);
-  lines.push('类型：' + (order.fulfillmentType === 'delivery' ? '外卖配送' : '到店自取'));
+  lines.push('类型：' + (TYPE_LABEL[order.fulfillmentType] || order.fulfillmentType));
+  if (order.tableNo) lines.push('桌号：' + order.tableNo);
   lines.push('金额：¥' + Number(order.totalAmount || 0).toFixed(2) + (order.deliveryFee ? '（含配送费 ¥' + Number(order.deliveryFee).toFixed(2) + '）' : ''));
   if (order.addressText) lines.push('地址：' + order.addressText);
   lines.push('电话：' + (order.phone || '-'));

@@ -1,10 +1,13 @@
 const api = require('../../utils/api');
 const auth = require('../../utils/auth');
 const cart = require('../../utils/cart');
+const fulfillment = require('../../utils/fulfillment');
 
 Page({
   data: {
-    fulfillmentType: 'delivery',
+    modes: fulfillment.modes(),
+    fulfillmentType: fulfillment.DEFAULT,
+    tableNo: '',
     addresses: [],
     addressLabels: [],
     addressIndex: 0,
@@ -15,6 +18,7 @@ Page({
     store: null,
     goodsTotal: '0.00',
     deliveryFee: 0,
+    deliveryFeeText: '0.00',
     minOrder: 0,
     payable: '0.00',
     memberDiscount: 1,
@@ -23,11 +27,11 @@ Page({
     discountEstimate: '0.00'
   },
   onLoad() {
-    // 沿用点单页选定的取餐方式
-    const saved = wx.getStorageSync('fulfillment');
-    if (saved === 'pickup' || saved === 'delivery') {
-      this.setData({ fulfillmentType: saved });
-    }
+    // 沿用点单页选定的取餐方式；默认堂食。桌号由扫桌面二维码自动带入
+    this.setData({
+      fulfillmentType: fulfillment.current(),
+      tableNo: wx.getStorageSync('tableNo') || ''
+    });
     auth.ensureLogin().then(() => {
       this.loadAddresses();
       this.loadStore();
@@ -39,6 +43,8 @@ Page({
   onShow() {
     if (this._inited) {
       this.loadAddresses();
+      const t = wx.getStorageSync('tableNo') || '';
+      if (t !== this.data.tableNo) this.setData({ tableNo: t });
     }
     this._inited = true;
   },
@@ -61,7 +67,12 @@ Page({
   },
   loadStore() {
     api.getStore().then((s) => {
-      this.setData({ store: s, deliveryFee: Number(s.deliveryFee || 0), deliveryFeeText: Number(s.deliveryFee || 0).toFixed(2), minOrder: Number(s.minOrderAmount || 0) });
+      this.setData({
+        store: s,
+        deliveryFee: Number(s.deliveryFee || 0),
+        deliveryFeeText: Number(s.deliveryFee || 0).toFixed(2),
+        minOrder: Number(s.minOrderAmount || 0)
+      });
       this.recompute();
     }).catch(() => {});
   },
@@ -73,8 +84,14 @@ Page({
     }).catch(() => {});
   },
   onTypeChange(e) {
-    this.setData({ fulfillmentType: e.currentTarget.dataset.type });
+    const type = e.currentTarget.dataset.type;
+    if (!fulfillment.isValid(type)) return;
+    this.setData({ fulfillmentType: type });
+    fulfillment.setCurrent(type);
     this.recompute();
+  },
+  onTableInput(e) {
+    this.setData({ tableNo: e.detail.value });
   },
   onAddrChange(e) {
     const idx = Number(e.detail.value);
@@ -99,19 +116,28 @@ Page({
   },
   onSubmit() {
     const { fulfillmentType, addressId, phone, remark } = this.data;
+    const tableNo = String(this.data.tableNo || '').trim();
+
+    // 堂食：必须有桌号（扫码带入或手填）
+    if (fulfillmentType === 'dinein' && !tableNo) {
+      wx.showToast({ title: '请填写桌号', icon: 'none' }); return;
+    }
     if (fulfillmentType === 'delivery' && !addressId) {
       wx.showToast({ title: '请选择收货地址', icon: 'none' }); return;
     }
     if (!phone) { wx.showToast({ title: '请输入手机号', icon: 'none' }); return; }
+
     const goods = cart.total();
     if (fulfillmentType === 'delivery' && this.data.minOrder > 0 && goods < this.data.minOrder) {
       wx.showToast({ title: '未达起送金额 ¥' + this.data.minOrder, icon: 'none' }); return;
     }
+
     const items = cart.items().map((i) => ({ dishId: i.dishId, spec: i.spec, qty: i.qty, price: i.price, remark: '' }));
     const payload = {
       items: items,
       fulfillmentType: fulfillmentType,
       addressId: fulfillmentType === 'delivery' ? addressId : null,
+      tableNo: fulfillmentType === 'dinein' ? tableNo : null,
       phone: phone,
       remark: remark
     };

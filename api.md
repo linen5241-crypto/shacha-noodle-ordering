@@ -34,12 +34,15 @@ Base URL: `https://<domain>/api/v1`
 - DELETE /addresses/:id
 
 ## 订单 Order
-- POST /orders body:{ items:[{dishId,spec,qty,remark,price}], fulfillmentType:delivery|pickup, addressId?, pickupTime?, remark?, phone } -> { orderId, orderNo, totalAmount, deliveryFee, status:pending }
-- GET  /orders?status= -> [{orderId,orderNo,totalAmount,status,createdAt,itemsCount}]
-- GET  /orders/:id -> detail (含 items)
+- POST /orders body:{ items:[{dishId,spec,qty,remark,price}], fulfillmentType:dinein|delivery|pickup, tableNo?, addressId?, pickupTime?, remark?, phone } -> { orderId, orderNo, fulfillmentType, tableNo, totalAmount, deliveryFee, status:pending }
+  - `dinein`（堂食，默认）：必须传 `tableNo`；不收配送费；不需要地址
+  - `delivery`（外卖配送）：必须传 `addressId`；收配送费；按商品金额校验起送价
+  - `pickup`（外带自取）：后台保留，小程序端由 `utils/config.js` 的 `ENABLE_PICKUP` 控制是否展示
+- GET  /orders?status= -> [{orderId,orderNo,fulfillmentType,tableNo,totalAmount,status,createdAt,itemsCount}]
+- GET  /orders/:id -> detail (含 items、tableNo)
 - POST /orders/:id/cancel
 - POST /orders/:id/pay  (模拟支付) -> { success:true, status:paid }
-- (admin) GET  /admin/orders?status=&page= -> list
+- (admin) GET  /admin/orders?status=&page= -> list（含 fulfillmentType、tableNo）
 - (admin) GET  /admin/orders/:id -> detail
 - (admin) PUT  /admin/orders/:id/status body:{status}  // accepted|preparing|ready|delivering|completed|cancelled
 - (admin) GET  /admin/stats -> { todayOrders, todayRevenue, pendingCount }

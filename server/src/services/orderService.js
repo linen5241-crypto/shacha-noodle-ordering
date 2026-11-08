@@ -34,11 +34,20 @@ async function createOrder(userId, payload) {
   if (!Array.isArray(items) || !items.length) {
     throw Object.assign(new Error('items are required'), { status: 400 });
   }
-  if (!['delivery', 'pickup'].includes(fulfillmentType)) {
+  // dinein=堂食（默认） / delivery=外卖配送 / pickup=外带自取（小程序暂不展示，保留能力）
+  if (!['dinein', 'delivery', 'pickup'].includes(fulfillmentType)) {
     throw Object.assign(new Error('invalid fulfillmentType'), { status: 400 });
   }
   if (!phone) {
     throw Object.assign(new Error('phone is required'), { status: 400 });
+  }
+
+  // 堂食必须知道桌号（扫桌面二维码自动带入，也允许手填）
+  let tableNo = null;
+  if (fulfillmentType === 'dinein') {
+    tableNo = String(payload.tableNo == null ? '' : payload.tableNo).trim();
+    if (!tableNo) throw Object.assign(new Error('tableNo is required for dine-in'), { status: 400 });
+    if (tableNo.length > 16) throw Object.assign(new Error('invalid tableNo'), { status: 400 });
   }
 
   const conn = await db.getConnection();
@@ -95,8 +104,8 @@ async function createOrder(userId, payload) {
     const payable = round2(total - discountAmount + deliveryFee);
     const orderNo = 'ORD' + Date.now() + Math.floor(Math.random() * 1000);
     const [orderResult] = await conn.query(
-      "INSERT INTO orders (order_no, user_id, fulfillment_type, address_id, address_text, pickup_time, phone, remark, total_amount, delivery_fee, discount_amount, points_earned, status, pay_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', 'unpaid')",
-      [orderNo, userId, fulfillmentType, addressId || null, addressText, pickupTime || null, phone, remark || null, payable, deliveryFee, discountAmount]
+      "INSERT INTO orders (order_no, user_id, fulfillment_type, address_id, table_no, address_text, pickup_time, phone, remark, total_amount, delivery_fee, discount_amount, points_earned, status, pay_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', 'unpaid')",
+      [orderNo, userId, fulfillmentType, addressId || null, tableNo, addressText, pickupTime || null, phone, remark || null, payable, deliveryFee, discountAmount]
     );
     const orderId = orderResult.insertId;
 
@@ -118,6 +127,7 @@ async function createOrder(userId, payload) {
       totalAmount: payable,
       deliveryFee: deliveryFee,
       fulfillmentType: fulfillmentType,
+      tableNo: tableNo,
       phone: phone,
       addressText: addressText,
       remark: remark,
@@ -127,6 +137,8 @@ async function createOrder(userId, payload) {
     return {
       orderId: orderId,
       orderNo: orderNo,
+      fulfillmentType: fulfillmentType,
+      tableNo: tableNo,
       totalAmount: payable,
       deliveryFee: deliveryFee,
       discountAmount: discountAmount,

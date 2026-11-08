@@ -1,5 +1,6 @@
 const api = require('../../utils/api');
 const cart = require('../../utils/cart');
+const fulfillment = require('../../utils/fulfillment');
 
 Page({
   data: {
@@ -18,7 +19,9 @@ Page({
     allDishes: [],
     allDishesAll: null,
     store: null,
-    fulfillmentType: 'delivery',
+    modes: fulfillment.modes(),
+    fulfillmentType: fulfillment.DEFAULT,
+    tableNo: '',
     // 营销位示意图（非本店实拍，替换同名文件即可）
     banners: [
       '/images/banners/banner-1.jpg',
@@ -27,11 +30,11 @@ Page({
     ]
   },
   onLoad() {
-    // 取餐方式在点单页选定后贯穿到结算页（古茗同款交互）
-    const saved = wx.getStorageSync('fulfillment');
-    if (saved === 'pickup' || saved === 'delivery') {
-      this.setData({ fulfillmentType: saved });
-    }
+    // 取餐方式在点单页选定后贯穿到结算页；默认堂食
+    this.setData({
+      fulfillmentType: fulfillment.current(),
+      tableNo: wx.getStorageSync('tableNo') || ''
+    });
     this.loadStore();
     this.loadCategories();
     this.refreshCart();
@@ -49,14 +52,23 @@ Page({
   onTypeTap(e) {
     const type = e.currentTarget.dataset.type;
     if (!type || type === this.data.fulfillmentType) return;
+    if (!fulfillment.isValid(type)) return;
     this.setData({ fulfillmentType: type });
-    wx.setStorageSync('fulfillment', type);
+    fulfillment.setCurrent(type);
+  },
+  onTableInput(e) {
+    this.setData({ tableNo: e.detail.value });
   },
   onClearSearch() {
     this.setData({ keyword: '' });
     this.applyFilter();
   },
-  onShow() { this.refreshCart(); },
+  onShow() {
+    this.refreshCart();
+    // 扫码进入可能带来新桌号
+    const t = wx.getStorageSync('tableNo') || '';
+    if (t !== this.data.tableNo) this.setData({ tableNo: t });
+  },
   onPullDownRefresh() {
     this.loadCategories().then(() => wx.stopPullDownRefresh());
   },

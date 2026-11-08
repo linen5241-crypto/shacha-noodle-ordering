@@ -12,8 +12,14 @@
           <text class="status status-{{item.status}}">{{item.statusLabel || item.status}}</text>
         </view>
         <view class="flex-between muted" style="margin-top:12rpx;">
-          <text>{{item.createdAtText || item.createdAt}}</text>
+          <view class="order-meta-left">
+            <text class="chip chip-line">{{item.fulfillmentText}}</text>
+            <text wx:if="{{item.fulfillmentType==='dinein' && item.tableNo}}" class="meta-table">桌号 {{item.tableNo}}</text>
+          </view>
           <text>{{item.itemsCount}}件商品</text>
+        </view>
+        <view class="flex-between muted" style="margin-top:8rpx;">
+          <text>{{item.createdAtText || item.createdAt}}</text>
         </view>
         <view class="flex-between" style="margin-top:12rpx;">
           <text>合计</text>

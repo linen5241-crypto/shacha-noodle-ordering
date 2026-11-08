@@ -23,7 +23,7 @@
     <view class="fee-row flex-between" wx:if="{{order.discountAmount>0}}">
       <text>会员优惠</text><text class="discount">-¥{{order.discountText}}</text>
     </view>
-    <view class="fee-row flex-between"><text>配送费</text><text>¥{{order.deliveryFeeText}}</text></view>
+    <view class="fee-row flex-between" wx:if="{{order.fulfillmentType==='delivery'}}"><text>配送费</text><text>¥{{order.deliveryFeeText}}</text></view>
     <view class="fee-row flex-between total"><text>合计</text><text class="price">¥{{order.totalAmountText}}</text></view>
   </view>
 
@@ -35,8 +35,9 @@
   </view>
 
   <view class="card">
-    <view class="section-title">配送信息</view>
+    <view class="section-title">取餐信息</view>
     <view class="info-row"><text class="info-label">方式</text><text>{{order.fulfillmentText}}</text></view>
+    <view class="info-row" wx:if="{{order.fulfillmentType==='dinein'}}"><text class="info-label">桌号</text><text class="table-no">{{order.tableNo || '-'}}</text></view>
     <view class="info-row" wx:if="{{order.addressText}}"><text class="info-label">地址</text><text class="info-value">{{order.addressText}}</text></view>
     <view class="info-row"><text class="info-label">电话</text><text>{{order.phone}}</text></view>
     <view class="info-row" wx:if="{{order.remark}}"><text class="info-label">备注</text><text class="info-value">{{order.remark}}</text></view>

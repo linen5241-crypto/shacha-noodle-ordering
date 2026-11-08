@@ -282,3 +282,13 @@
   font-weight: 600;
   background: transparent;
 }
+
+/* ---------- 桌号 ---------- */
+.table-no {
+  font-weight: 700;
+  font-size: var(--fs-lg);
+  letter-spacing: 1rpx;
+  color: var(--accent-deep);
+  font-variant-numeric: tabular-nums;
+}
+

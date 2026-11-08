@@ -12,6 +12,16 @@ const STATUS_LABELS = {
   cancelled: '已取消'
 };
 
+const TYPE_LABELS = {
+  dinein: '堂食',
+  pickup: '外带自取',
+  delivery: '外卖配送'
+};
+
+function typeLabel(t) {
+  return TYPE_LABELS[t] || t || '-';
+}
+
 const STATUSES = ['all', 'paid', 'accepted', 'preparing', 'ready', 'delivering', 'completed', 'cancelled'];
 const NEXT_STATUSES = ['paid', 'accepted', 'preparing', 'ready', 'delivering', 'completed', 'cancelled'];
 
@@ -103,7 +113,7 @@ export default function Orders() {
       {loading ? <div className="loading">加载中...</div> : (
         <table className="table">
           <thead>
-            <tr><th>订单号</th><th>状态</th><th>金额</th><th>商品数</th><th>下单时间</th><th>操作</th></tr>
+            <tr><th>订单号</th><th>类型</th><th>桌号</th><th>状态</th><th>金额</th><th>商品数</th><th>下单时间</th><th>操作</th></tr>
           </thead>
           <tbody>
             {items.map((o) => {
@@ -112,6 +122,8 @@ export default function Orders() {
               return (
                 <tr key={id} className={isNew ? 'row-new' : ''}>
                   <td>{o.orderNo || id}</td>
+                  <td><span className={'badge badge-type-' + o.fulfillmentType}>{typeLabel(o.fulfillmentType)}</span></td>
+                  <td className="table-no">{o.tableNo || '-'}</td>
                   <td><span className={'badge badge-' + o.status}>{STATUS_LABELS[o.status] || o.status}</span></td>
                   <td className="money">¥{Number(o.totalAmount || 0).toFixed(2)}</td>
                   <td>{o.itemsCount != null ? o.itemsCount : '-'}</td>
@@ -138,7 +150,8 @@ export default function Orders() {
               <div>
                 <p><b>订单号：</b>{detail.orderNo}</p>
                 <p><b>状态：</b>{STATUS_LABELS[detail.status] || detail.status}</p>
-                <p><b>类型：</b>{detail.fulfillmentType === 'delivery' ? '外卖配送' : '到店自取'}</p>
+                <p><b>类型：</b>{typeLabel(detail.fulfillmentType)}</p>
+                {detail.tableNo && <p><b>桌号：</b><span className="table-no">{detail.tableNo}</span></p>}
                 {detail.addressText && <p><b>地址：</b>{detail.addressText}</p>}
                 <p><b>电话：</b>{detail.phone || '-'}</p>
                 {detail.remark && <p><b>备注：</b>{detail.remark}</p>}

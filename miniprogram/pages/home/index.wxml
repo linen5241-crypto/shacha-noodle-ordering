@@ -15,11 +15,13 @@
 
     <view class="switch-row">
       <view class="segmented">
-        <view class="segmented-item {{fulfillmentType==='pickup'?'active':''}}" data-type="pickup" bindtap="onTypeTap">点单</view>
-        <view class="segmented-item {{fulfillmentType==='delivery'?'active':''}}" data-type="delivery" bindtap="onTypeTap">外送</view>
+        <view wx:for="{{modes}}" wx:key="key"
+              class="segmented-item {{fulfillmentType===item.key?'active':''}}"
+              data-type="{{item.key}}" bindtap="onTypeTap">{{item.label}}</view>
       </view>
       <view class="switch-meta">
-        <text wx:if="{{fulfillmentType==='delivery' && store.minOrderAmount > 0}}">起送 ¥{{store.minOrderAmount}}</text>
+        <text wx:if="{{fulfillmentType==='dinein'}}">{{tableNo ? '桌号 ' + tableNo : '扫桌面码自动填桌号'}}</text>
+        <text wx:elif="{{fulfillmentType==='delivery' && store.minOrderAmount > 0}}">起送 ¥{{store.minOrderAmount}}</text>
         <text wx:elif="{{store.openTime}}">{{store.openTime}}–{{store.closeTime}}</text>
         <text wx:else>营业中</text>
       </view>

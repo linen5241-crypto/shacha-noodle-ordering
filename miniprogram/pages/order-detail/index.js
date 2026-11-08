@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const fulfillment = require('../../utils/fulfillment');
 
 const STATUS_MAP = {
   pending: '待支付',
@@ -29,7 +30,7 @@ Page({
     api.getOrder(this.orderId).then((o) => {
       o.statusLabel = STATUS_MAP[o.status] || o.status;
       o.createdAtText = fmtTime(o.createdAt);
-      o.fulfillmentText = o.fulfillmentType === 'delivery' ? '外卖配送' : '到店自取';
+      o.fulfillmentText = fulfillment.labelOf(o.fulfillmentType);
       o.deliveryFeeText = Number(o.deliveryFee || 0).toFixed(2);
       o.totalAmountText = Number(o.totalAmount || 0).toFixed(2);
       o.discountText = Number(o.discountAmount || 0).toFixed(2);

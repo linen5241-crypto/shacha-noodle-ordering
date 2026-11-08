@@ -2,12 +2,20 @@
   <view class="card">
     <view class="section-title">取餐方式</view>
     <view class="type-row">
-      <view class="type-btn {{fulfillmentType==='delivery'?'active':''}}" data-type="delivery" bindtap="onTypeChange">
-        <image class="ic type-emoji" src="/images/icons/box.png" mode="aspectFit" /><text>外卖配送</text>
+      <view wx:for="{{modes}}" wx:key="key"
+            class="type-btn {{fulfillmentType===item.key?'active':''}}"
+            data-type="{{item.key}}" bindtap="onTypeChange">
+        <image class="ic type-emoji" src="{{item.icon}}" mode="aspectFit" /><text>{{item.label}}</text>
       </view>
-      <view class="type-btn {{fulfillmentType==='pickup'?'active':''}}" data-type="pickup" bindtap="onTypeChange">
-        <image class="ic type-emoji" src="/images/icons/store.png" mode="aspectFit" /><text>到店自取</text>
-      </view>
+    </view>
+  </view>
+
+  <!-- 堂食：桌号（扫桌面二维码自动带入，也可手填） -->
+  <view class="card" wx:if="{{fulfillmentType==='dinein'}}">
+    <view class="section-title">桌号</view>
+    <view class="field-row">
+      <input class="input table-input" value="{{tableNo}}" bindinput="onTableInput" placeholder="请填写桌号，如 A12" maxlength="16" />
+      <text class="table-hint">{{tableNo ? '已带入' : '扫码可自动填写'}}</text>
     </view>
   </view>
 
@@ -34,7 +42,7 @@
 
   <view class="card">
     <view class="section-title">联系电话</view>
-    <input class="input" type="number" value="{{phone}}" bindinput="onPhoneInput" placeholder="请输入手机号" />
+    <input class="input phone-input" type="number" value="{{phone}}" bindinput="onPhoneInput" placeholder="请输入手机号" />
   </view>
 
   <view class="card">

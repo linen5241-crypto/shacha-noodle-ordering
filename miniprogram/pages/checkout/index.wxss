@@ -250,3 +250,24 @@
 
 /* ---------- 取餐方式图标（替换原 emoji） ---------- */
 .type-emoji { width: 42rpx; height: 42rpx; }
+
+/* ---------- 桌号（堂食） ---------- */
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.table-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-2);
+  border-color: transparent;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: 2rpx;
+}
+.table-hint {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}

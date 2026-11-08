@@ -27,6 +27,8 @@ async function list(req, res) {
   const data = rows.map((row) => ({
     orderId: row.id,
     orderNo: row.order_no,
+    fulfillmentType: row.fulfillment_type,
+    tableNo: row.table_no,
     totalAmount: Number(row.total_amount),
     status: row.status,
     createdAt: row.created_at,
@@ -48,6 +50,7 @@ async function detail(req, res) {
       orderNo: order.order_no,
       userId: order.user_id,
       fulfillmentType: order.fulfillment_type,
+      tableNo: order.table_no,
       addressId: order.address_id,
       addressText: order.address_text,
       pickupTime: order.pickup_time,

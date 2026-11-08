@@ -8,5 +8,11 @@ const LAN_IP = '';
 
 module.exports = {
   BASE_URL: LAN_IP ? 'http://' + LAN_IP + ':3000/api/v1' : 'http://localhost:3000/api/v1',
-  MOCK: false
+  MOCK: false,
+
+  // 取餐方式开关。
+  // 堂食（dinein）默认选中且始终开启；外卖（delivery）始终开启。
+  // 外带自取（pickup）：后台已支持，小程序端默认不展示；
+  // 想开放时把下面改成 true 即可，其余代码无需改动。
+  ENABLE_PICKUP: false
 };

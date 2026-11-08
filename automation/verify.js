@@ -72,8 +72,13 @@ async function main() {
     return mp.currentPage();
   };
 
-  // ---------- 0. 清空购物车 ----------
-  section('0. 清空购物车');
+  // ---------- 0. 清空购物车 + 重置会话状态 ----------
+  section('0. 清空购物车 / 重置取餐方式');
+  // 清掉上次运行残留的取餐方式与桌号，保证从默认态开始
+  try {
+    await mp.callWxMethod('removeStorageSync', 'fulfillment');
+    await mp.callWxMethod('removeStorageSync', 'tableNo');
+  } catch (e) { /* 忽略 */ }
   let cartPage = await goto('/pages/cart/index', 1500);
   const clearBtn = await cartPage.$('.clear-btn');
   if (clearBtn) { await clearBtn.tap(); await sleep(800); }
@@ -86,6 +91,10 @@ async function main() {
   let page = await goto('/pages/home/index', 2500);
   eq(page.path, 'pages/home/index', '首页路径正确');
   let d = await page.data();
+
+  eq((d.modes || []).length, 2, '取餐方式 2 项（自取默认隐藏）');
+  eq(d.fulfillmentType, 'dinein', '默认取餐方式 = 堂食');
+  eq((d.modes || [])[0].key, 'dinein', '堂食排在第一位');
 
   const cats = d.categories || [];
   eq(cats.length, 4, '分类数量 = 4（来自后端）');
@@ -189,7 +198,7 @@ async function main() {
   await shot('cart');
 
   // ---------- 4. 结算（自取）----------
-  section('4. 结算页 → 到店自取');
+  section('4. 结算页 → 堂食（默认）');
   cartPage = await mp.currentPage();
   const footerBtn = await cartPage.$('.footer-btn');
   truthy(footerBtn, '找到去结算按钮');
@@ -199,21 +208,25 @@ async function main() {
   eq(page.path, 'pages/checkout/index', '进入结算页');
 
   d = await page.data();
-  eq(d.fulfillmentType, 'delivery', '默认外卖配送');
+  eq(d.fulfillmentType, 'dinein', '默认堂食');
   eq(Number(d.deliveryFee), 4, '配送费 4（来自后端 store）');
   eq(Number(d.minOrder), 15, '起送金额 15（来自后端 store）');
-  await shot('checkout-delivery');
+  eq(Number(d.payable), 24, '堂食应付 = 24（无配送费）');
+  await shot('checkout-dinein');
 
-  const typeBtns = await page.$$('.type-btn');
-  truthy(typeBtns.length >= 2, '取餐方式 2 个按钮', typeBtns.length);
-  await typeBtns[1].tap();
-  await sleep(1000);
+  // 桌号：模拟扫码带入后仍可手改
+  const tableInput = await page.$('.table-input');
+  truthy(tableInput, '存在桌号输入框');
+  try { await tableInput.input('A12'); } catch (e) { await page.setData({ tableNo: 'A12' }); }
+  await sleep(600);
   d = await page.data();
-  eq(d.fulfillmentType, 'pickup', '切换到到店自取');
-  eq(Number(d.payable), 24, '自取应付 = 24（无配送费）');
-  await shot('checkout-pickup');
+  eq(String(d.tableNo), 'A12', '桌号已填写');
 
-  const input = await page.$('.input');
+  // 取餐方式应该是 堂食 + 外卖 两项
+  const typeBtns = await page.$$('.type-btn');
+  eq(typeBtns.length, 2, '取餐方式 2 项（堂食 / 外卖，自取默认隐藏）');
+
+  const input = await page.$('.phone-input');
   if (input) {
     try { await input.input('13900001111'); } catch (e) { await page.setData({ phone: '13900001111' }); }
   } else {
@@ -224,7 +237,7 @@ async function main() {
   truthy(String(d.phone).length > 0, '手机号已填写', d.phone);
 
   // ---------- 5. 提交 + 支付 ----------
-  section('5. 提交订单并支付（自取）');
+  section('5. 提交订单并支付（堂食）');
   const submit = await page.$('.submit-btn');
   truthy(submit, '找到提交按钮');
   await submit.tap();
@@ -241,12 +254,14 @@ async function main() {
   await sleep(1500);
   let od = await detailPage.data();
   let order = od.order || {};
-  eq(order.fulfillmentType, 'pickup', '履约类型 = pickup');
+  eq(order.fulfillmentType, 'dinein', '履约类型 = dinein');
+  eq(order.tableNo, 'A12', '桌号已写入订单');
+  eq(order.fulfillmentText, '堂食', '取餐方式显示为堂食');
   eq(order.payStatus, 'paid', '支付状态 = paid（模拟支付）');
   eq(Number(order.totalAmount), 24, '订单金额 = 24');
   truthy(order.orderNo, '订单号存在', order.orderNo);
   truthy(Number(order.pointsEarned) > 0, '本单积分已发放', order.pointsEarned);
-  eq(order.deliveryFee === undefined ? 0 : Number(order.deliveryFee), 0, '自取无配送费');
+  eq(order.deliveryFee === undefined ? 0 : Number(order.deliveryFee), 0, '堂食无配送费');
   await shot('order-detail-paid');
 
   // ---------- 6. 订单列表 ----------
@@ -303,13 +318,20 @@ async function main() {
   eq(page.path, 'pages/checkout/index', '再次进入结算页');
 
   d = await page.data();
-  eq(d.fulfillmentType, 'delivery', '默认仍是外卖配送');
+  eq(d.fulfillmentType, 'dinein', '再次进入仍是堂食（选择被记住）');
+
+  // 切到外卖配送
+  const typeBtns2 = await page.$$('.type-btn');
+  await typeBtns2[1].tap();
+  await sleep(1200);
+  d = await page.data();
+  eq(d.fulfillmentType, 'delivery', '切换到外卖配送');
   truthy(d.addressId, '已自动选中默认地址', d.addressId);
   eq(Number(d.deliveryFee), 4, '配送费 4');
   eq(Number(d.payable), 28, '应付 = 商品 24 + 配送 4 = 28');
   await shot('checkout-delivery-with-addr');
 
-  const input2 = await page.$('.input');
+  const input2 = await page.$('.phone-input');
   if (input2) {
     try { await input2.input('13900001111'); } catch (e) { await page.setData({ phone: '13900001111' }); }
   } else {
