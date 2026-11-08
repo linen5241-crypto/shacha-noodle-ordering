@@ -59,7 +59,7 @@ if (Test-Running 'node.exe' 'src[\\/]index\.js') {
 
 # ---------- 3. Cloudflare 隧道 ----------
 $cfConfig = Join-Path $env:USERPROFILE '.cloudflared\config.yml'
-if (Test-Running 'cloudflared.exe' 'tunnel run') {
+if (Test-Running 'cloudflared.exe' 'tunnel.*run') {
   Write-Log '隧道已在运行，跳过'
 } elseif ((Test-Path $Cloudflared) -and (Test-Path $cfConfig)) {
   Start-Process -FilePath $Cloudflared `
