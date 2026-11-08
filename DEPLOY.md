@@ -1,4 +1,112 @@
-# DEPLOY.md — 上线部署（`api.lin11.top`）
+# DEPLOY.md — 部署
+
+> 当前阶段：**先跑在这台电脑上**（备案和服务器到位前），到位后再迁到旧电脑当服务器。
+> 两条路线都在这里，按需要的章节看。
+
+---
+
+## 阶段一：本机临时运行（现在）
+
+API 和商家后台**同一个端口**，不用单独起前端。
+
+### 一条命令启动
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-local.ps1
+```
+
+脚本会依次起 MariaDB、API，然后打印可访问地址。
+
+### 访问地址
+
+| 用途 | 地址 |
+|---|---|
+| 商家后台（本机） | `http://localhost:3000/` |
+| 商家后台（同网设备） | `http://192.168.31.157:3000/` |
+| 小程序 API | `http://192.168.31.157:3000/api/v1` |
+
+账号 `admin / admin123`。
+
+### 手机访问不了？
+
+Windows 防火墙默认拦入站。用**管理员** PowerShell 执行一次：
+
+```powershell
+netsh advfirewall firewall add rule name="Shacha3000" dir=in action=allow protocol=TCP localport=3000
+```
+
+### 小程序真机调试
+
+1. `miniprogram/utils/config.js` 里 `LAN_IP` 已设为 `192.168.31.157`
+2. 微信开发者工具 → 详情 → 本地设置 → 勾选**「不校验合法域名、web-view、TLS 版本以及 HTTPS 证书」**
+3. 点工具栏「真机调试」扫码
+
+⚠️ 真机**体验版/正式版不行**——它们强制 HTTPS + 已备案域名。
+手机和电脑要在同一个 Wi-Fi。
+
+### 改了后台代码要重新构建
+
+商家后台是静态文件，改完得重建：
+
+```powershell
+cd admin; npm run build
+```
+
+然后刷新页面（API 服务不用重启）。
+
+---
+
+## 阶段二：迁移到旧电脑当服务器
+
+### 1. 旧电脑装环境
+
+- Node.js 24
+- MariaDB 11.4（或 MySQL 8）
+- 可选：Nginx（有域名和 HTTPS 时再用）
+
+### 2. 拷贝代码
+
+```powershell
+git clone https://github.com/linen5241-crypto/shacha-noodle-ordering.git
+```
+
+或者直接复制整个目录（含未提交的 `server/.env`，它不在 git 里）。
+
+### 3. 迁移数据库
+
+**旧机导出：**
+
+```powershell
+& '<MariaDB目录>\bin\mysqldump.exe' -u root -p shacha_dev_pw --databases food_order > food_order.sql
+```
+
+**新机导入：**
+
+```powershell
+& '<MariaDB目录>\bin\mariadb.exe' -u root -p < food_order.sql
+```
+
+### 4. 必须一起搬的文件
+
+| 文件 | 说明 |
+|---|---|
+| `server/.env` | JWT_SECRET、WX_APP_SECRET、企微 webhook —— **不在 git 里，丢了就得重配** |
+| `admin/dist/` | 商家后台构建产物，或在新机重新 `npm run build` |
+| `miniprogram/images/pay/` | 收款码图片（如果用本地路径） |
+
+### 5. 改这三处路径/IP
+
+1. `start-local.ps1` 顶部：`$DbHome`、`$DbIni`、`$NodeExe`
+2. `miniprogram/utils/config.js`：`LAN_IP` 改成新电脑 IP
+3. 如果走域名：`config.js` 里的 `PROD_URL`
+
+### 6. 验证
+
+浏览器打开 `http://<新IP>:3000/api/v1/health`，返回 `{"code":0,...}` 即成功。
+
+---
+
+## 阶段三：正式上线（备案 + 服务器 + HTTPS）
 
 > 前提：域名 `lin11.top` **ICP 备案已通过**（未通过的域名微信小程序后台会拒绝配置）。
 

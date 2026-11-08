@@ -36,6 +36,21 @@ v1.get('/health', (req, res) => res.json({ code: 0, data: { status: 'ok' }, mess
 
 app.use('/api/v1', v1);
 
+// ---- 商家后台静态站点（与 API 同端口，手机/平板直接访问 http://<IP>:3000/） ----
+// 构建产物在 admin/dist；没构建就跳过，不影响 API。
+const path = require('path');
+const fs = require('fs');
+const adminDist = process.env.ADMIN_DIST || path.resolve(__dirname, '../../admin/dist');
+const adminIndex = path.join(adminDist, 'index.html');
+if (fs.existsSync(adminIndex)) {
+  app.use(express.static(adminDist));
+  // SPA 回退：非 /api 的 GET 都交给前端路由
+  app.get(/^(?!\/api\/).*/, (req, res) => res.sendFile(adminIndex));
+  console.log('商家后台已挂载: ' + adminDist);
+} else {
+  console.log('商家后台未构建（跳过静态挂载），需要时执行 cd admin && npm run build');
+}
+
 app.use((req, res) => {
   res.status(404).json({ code: 404, message: 'Not found' });
 });
