@@ -1,0 +1,108 @@
+<view class="m-page">
+  <!-- 顶部概况 -->
+  <view class="m-head">
+    <view class="m-head-title">今日</view>
+    <view class="m-head-row">
+      <view class="m-stat">
+        <text class="m-stat-num">{{stats.todayOrders || 0}}</text>
+        <text class="m-stat-label">订单</text>
+      </view>
+      <view class="m-stat">
+        <text class="m-stat-num">{{stats.pendingCount || 0}}</text>
+        <text class="m-stat-label">待接单</text>
+      </view>
+      <view class="m-stat">
+        <text class="m-stat-num m-money">¥{{stats.todayRevenue || '0.00'}}</text>
+        <text class="m-stat-label">营业额</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 分类 -->
+  <scroll-view scroll-x class="m-tabs">
+    <block wx:for="{{tabs}}" wx:key="key">
+      <view class="m-tab {{activeTab===item.key?'active':''}}" data-key="{{item.key}}" bindtap="onTabTap">{{item.label}}</view>
+    </block>
+  </scroll-view>
+
+  <view class="m-list">
+    <view wx:if="{{loading}}" class="empty">加载中…</view>
+    <view wx:elif="{{error}}" class="empty">{{error}}</view>
+    <view wx:elif="{{!orders.length}}" class="empty">暂无订单</view>
+
+    <block wx:for="{{orders}}" wx:key="orderId">
+      <view class="card m-card" data-id="{{item.orderId}}" bindtap="openDetail">
+        <view class="m-card-top">
+          <view class="m-table" wx:if="{{item.fulfillmentType==='dinein' && item.tableNo}}">
+            <text class="m-table-no">{{item.tableNo}}</text>
+            <text class="m-table-label">桌</text>
+          </view>
+          <view class="m-table m-table-other" wx:else>
+            <text class="m-type-text">{{item.typeShort}}</text>
+          </view>
+          <view class="m-card-mid">
+            <text class="m-order-no">{{item.orderNo}}</text>
+            <text class="m-meta">{{item.timeText}} · {{item.itemsCount}} 件</text>
+          </view>
+          <text class="status status-{{item.status}}">{{item.statusLabel}}</text>
+        </view>
+
+        <view class="m-card-bottom">
+          <text class="m-amount">¥{{item.amountText}}</text>
+          <view class="m-actions">
+            <block wx:for="{{item.actions}}" wx:for-item="act" wx:key="to">
+              <view class="m-btn {{act.primary?'primary':''}} {{act.danger?'danger':''}}"
+                    data-id="{{item.orderId}}" data-to="{{act.to}}" catchtap="onAction">{{act.label}}</view>
+            </block>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+</view>
+
+<!-- 订单详情 -->
+<view class="modal-mask" wx:if="{{detail}}" bindtap="closeDetail"></view>
+<view class="detail-sheet" wx:if="{{detail}}">
+  <view class="detail-head">
+    <text class="detail-title">{{detail.fulfillmentText}}{{detail.tableNo ? ' · 桌号 ' + detail.tableNo : ''}}</text>
+    <text class="status status-{{detail.status}}">{{detail.statusLabel}}</text>
+  </view>
+  <view class="detail-meta">
+    <text>{{detail.orderNo}}</text>
+    <text>{{detail.timeText}}</text>
+  </view>
+
+  <scroll-view scroll-y class="detail-items">
+    <view wx:if="{{detailLoading}}" class="empty">加载中…</view>
+    <block wx:else>
+      <view class="d-item" wx:for="{{detail.items}}" wx:key="index">
+        <view class="d-item-left">
+          <text class="d-item-name">{{item.dishName || item.name}}</text>
+          <text class="d-item-spec" wx:if="{{item.spec}}">{{item.spec}}</text>
+        </view>
+        <view class="d-item-right">
+          <text class="d-item-qty">x{{item.qty}}</text>
+          <text class="d-item-price">¥{{item.priceText}}</text>
+        </view>
+      </view>
+
+      <view class="d-row" wx:if="{{detail.addressText}}">
+        <text class="d-label">地址</text><text class="d-value">{{detail.addressText}}</text>
+      </view>
+      <view class="d-row">
+        <text class="d-label">电话</text><text class="d-value">{{detail.phone}}</text>
+      </view>
+      <view class="d-row" wx:if="{{detail.remark}}">
+        <text class="d-label">备注</text><text class="d-value">{{detail.remark}}</text>
+      </view>
+      <view class="d-row total">
+        <text class="d-label">合计</text><text class="d-total">¥{{detail.amountText}}</text>
+      </view>
+    </block>
+  </scroll-view>
+
+  <view class="detail-foot">
+    <view class="btn-ghost" bindtap="closeDetail">关闭</view>
+  </view>
+</view>

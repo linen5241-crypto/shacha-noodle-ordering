@@ -60,6 +60,23 @@ async function main() {
   await ensureEnum(conn, 'orders', 'fulfillment_type', ['dinein', 'delivery', 'pickup']);
   await addColumn(conn, 'orders', 'table_no', 'VARCHAR(16) AFTER address_id');
 
+  // 商家小程序端：手机号 + 微信绑定登录
+  await addColumn(conn, 'admins', 'phone', 'VARCHAR(32) UNIQUE');
+  await addColumn(conn, 'admins', 'openid', 'VARCHAR(64)');
+  await addColumn(conn, 'admins', 'name', 'VARCHAR(64)');
+
+  await conn.query(
+    'CREATE TABLE IF NOT EXISTS login_codes (' +
+    ' id INT AUTO_INCREMENT PRIMARY KEY,' +
+    ' phone VARCHAR(32) NOT NULL,' +
+    ' code VARCHAR(8) NOT NULL,' +
+    ' expires_at DATETIME NOT NULL,' +
+    ' used TINYINT(1) NOT NULL DEFAULT 0,' +
+    ' created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,' +
+    ' INDEX idx_phone (phone)' +
+    ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
+  );
+
   await conn.query(
     'CREATE TABLE IF NOT EXISTS points_log (' +
     ' id INT AUTO_INCREMENT PRIMARY KEY,' +

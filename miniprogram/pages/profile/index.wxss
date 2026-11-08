@@ -199,3 +199,13 @@
   font-size: var(--fs-lg);
   line-height: 1;
 }
+
+/* ---------- 商家入口 ---------- */
+.merchant-entry {
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--ink-4);
+  padding: var(--sp-5) 0 var(--sp-6);
+}
+.merchant-entry:active { color: var(--ink-2); }
+

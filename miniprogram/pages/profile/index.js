@@ -1,5 +1,6 @@
 const auth = require('../../utils/auth');
 const api = require('../../utils/api');
+const merchant = require('../../utils/merchant');
 
 Page({
   data: { user: null, loggedIn: false, member: null },
@@ -44,5 +45,9 @@ Page({
   },
   goAddr() { wx.navigateTo({ url: '/pages/address-list/index' }); },
   goPoints() { wx.navigateTo({ url: '/pages/points/index' }); },
-  onGoOrders() { wx.switchTab({ url: '/pages/orders/index' }); }
+  onGoOrders() { wx.switchTab({ url: '/pages/orders/index' }); },
+  goMerchant() {
+    const url = merchant.isLoggedIn() ? '/pages/merchant-orders/index' : '/pages/merchant-login/index';
+    wx.navigateTo({ url });
+  }
 });

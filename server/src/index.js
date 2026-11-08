@@ -26,6 +26,7 @@ v1.use('/orders', require('./routes/orders'));
 v1.use('/member', require('./routes/member'));
 v1.post('/pay/notify', require('./controllers/orderController').notify);
 v1.use('/admin', require('./routes/admin'));
+v1.use('/merchant', require('./routes/merchant'));
 v1.get('/health', (req, res) => res.json({ code: 0, data: { status: 'ok' }, message: 'ok' }));
 
 app.use('/api/v1', v1);

@@ -8,7 +8,9 @@
     "pages/address-list/index",
     "pages/address-edit/index",
     "pages/points/index",
-    "pages/profile/index"
+    "pages/profile/index",
+    "pages/merchant-login/index",
+    "pages/merchant-orders/index"
   ],
   "window": {
     "backgroundTextStyle": "dark",

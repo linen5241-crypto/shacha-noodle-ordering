@@ -24,6 +24,6 @@ ON DUPLICATE KEY UPDATE
   name=VALUES(name), price=VALUES(price), image=VALUES(image), description=VALUES(description),
   category_id=VALUES(category_id), specs=VALUES(specs), status=VALUES(status);
 
-INSERT INTO admins (username, password_hash)
-VALUES ('admin', '$2a$10$D7l9jniKJikDg8wmqM4/8.tQEgbHnAxTEh6Eu3HpyxZqIyiR50jsW')
-ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash);
+INSERT INTO admins (username, password_hash, phone, name)
+VALUES ('admin', '$2a$10$D7l9jniKJikDg8wmqM4/8.tQEgbHnAxTEh6Eu3HpyxZqIyiR50jsW', '13900000001', '店主')
+ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash), phone=VALUES(phone), name=VALUES(name);

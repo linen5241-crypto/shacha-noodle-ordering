@@ -410,3 +410,93 @@ node shot-admin.js <admin_token> /orders shots/admin-desktop-orders.png 1280 900
   把表单做成可折叠（`<details>`）会更好，暂未做。
 - 商家端没有离线/弱网提示；后台轮询 20 秒一次，手机息屏后会暂停（浏览器行为）。
 - 订单详情抽屉在手机上全屏，但关闭按钮在底部，需要滚到底部才能关。
+
+---
+
+## 12. 2026-11-08 商家端进入小程序（双端同包）+ 新单推送
+
+### 12.1 结构
+
+同一个小程序同时承载顾客端和商家端，商家入口在「我的」页底部：
+
+| 页面 | 作用 |
+|---|---|
+| `pages/merchant-login/index` | 商家登录：手机号 + 验证码，绑定当前微信 |
+| `pages/merchant-orders/index` | 接单页：今日概况、待接单/制作中/待取餐/全部、订单卡片、状态推进、订单详情弹层 |
+
+商家与顾客的 token 分开存（`token` / `merchantToken`），互不覆盖。
+商家 token 的 role 是 `admin`，直接复用现有 `/api/v1/admin/*` 接口，不用另写一套。
+
+### 12.2 商家登录流程
+
+1. 手机号 + 验证码 → `POST /merchant/send-code` → `POST /merchant/login`
+2. 登录成功后把当前微信 openid 绑到 `admins.openid`
+3. 以后打开自动 `POST /merchant/auto-login`（用 `wx.login` 的 code 换 openid）→ 免登录
+
+数据库：`admins` 增加 `phone` / `openid` / `name`，新增 `login_codes` 表存验证码（5 分钟有效、一次性）。
+
+**当前商家账号**：`admin` / 手机号 `13900000001`（`server/sql/seed.sql` 里可改）。
+
+### 12.3 ⚠ 免登录现在不生效（重要）
+
+`WX_APPID` / `WX_APP_SECRET` 还是空的，所以 `wx.login` 的 code **换不到真实 openid**，
+代码退化成「code 直接当 openid」。后果：
+
+- 手机号+验证码登录能用；
+- 但「绑定后免登录」**每次都会失败**并回落到登录页，因为每次 `wx.login` 的 code 都不一样。
+
+**配好 AppSecret 后自动就好了**，不需要改代码。填在 `server/.env`：
+```
+WX_APPID=wx475e5fc77193271f
+WX_APP_SECRET=（微信公众平台 → 开发管理 → 开发设置）
+```
+
+### 12.4 验证码短信
+
+未接短信服务（`SMS_PROVIDER` 未配置）时，`send-code` 会把验证码直接放在响应的
+`devCode` 字段里，登录页也会显示出来，方便内网/开发自测。
+**上线前必须接短信服务**，否则任何人拿到商家手机号就能登录。
+接入后在 `merchantController.sendCode` 里发送即可（已留 TODO）。
+
+### 12.5 新单推送
+
+`server/src/services/merchantNotify.js` 现在支持两个通道，**配置了哪个就走哪个，两个都配就都发**：
+
+| 通道 | 环境变量 | 说明 |
+|---|---|---|
+| 企业微信/钉钉/飞书群机器人 | `MERCHANT_WEBHOOK_URL` | 已配置并实测可用 |
+| PushPlus（推到微信） | `PUSHPLUS_TOKEN` | 不需要建群/企业微信；免费版有每日条数上限 |
+
+实测推送内容（带桌号）：
+
+```
+【新订单】ORD1794117439482170
+类型：堂食
+桌号：B07
+金额：¥18.00
+电话：13900001111
+商品：经典沙茶面 x1
+备注：少辣，多加汤
+```
+
+**群机器人只能推文本，不能直接点开小程序**。要「点消息直达接单页」，
+需要接企业微信自建应用（corpid + secret + agentid）发小程序卡片消息，目前没做。
+
+### 12.6 验证
+
+`automation/merchant-flow.js` 跑通 11 项：进入登录页 → 获取验证码（开发模式）→
+登录 → 跳转接单页 → 概况加载 → 订单列表 22 条 → 点「接单」→ 状态推进（移出待接单）。
+
+```bash
+node automation/merchant-flow.js
+```
+
+截图：`shots/m1-login.png`、`m2-orders.png`、`m3-accepted.png`（已 gitignore）。
+
+### 12.7 待办
+
+1. **配 AppSecret**，否则免登录失效（见 12.3）。
+2. **接短信服务**，否则验证码走开发模式（见 12.4）。
+3. 商家端的菜品上下架还没搬进小程序（仍在网页后台）。
+4. 订单状态推进没有确认弹窗（除「取消」外），误触会直接改状态。
+5. 小程序空闲时不会收推送——群机器人/PushPlus 是兜底，小程序内是 15 秒轮询。

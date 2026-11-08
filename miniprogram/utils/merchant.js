@@ -1,0 +1,77 @@
+// 商家端（小程序内）：独立 token，不与顾客身份混用
+const config = require('./config');
+
+const TOKEN_KEY = 'merchantToken';
+const INFO_KEY = 'merchantInfo';
+
+function getToken() {
+  return wx.getStorageSync(TOKEN_KEY) || '';
+}
+function setAuth(token, merchant) {
+  wx.setStorageSync(TOKEN_KEY, token);
+  if (merchant) wx.setStorageSync(INFO_KEY, merchant);
+}
+function getInfo() {
+  return wx.getStorageSync(INFO_KEY) || null;
+}
+function clear() {
+  wx.removeStorageSync(TOKEN_KEY);
+  wx.removeStorageSync(INFO_KEY);
+}
+function isLoggedIn() {
+  return !!getToken();
+}
+
+function request(method, path, data) {
+  return new Promise((resolve, reject) => {
+    const header = { 'Content-Type': 'application/json' };
+    const t = getToken();
+    if (t) header['Authorization'] = 'Bearer ' + t;
+    wx.request({
+      url: config.BASE_URL + path,
+      method,
+      data,
+      header,
+      success(res) {
+        const body = res.data || {};
+        if (body.code === 0) return resolve(body.data);
+        const err = { status: res.statusCode, code: body.code, message: body.message || '请求失败' };
+        reject(err);
+      },
+      fail(err) {
+        reject({ status: 0, code: -1, message: '网络错误', raw: err });
+      }
+    });
+  });
+}
+
+/** 用 wx.login 的 code 做免登录；失败时 reject（未绑定） */
+function wxCode() {
+  return new Promise((resolve, reject) => {
+    wx.login({
+      success(r) { r && r.code ? resolve(r.code) : reject({ message: 'wx.login 未返回 code' }); },
+      fail: reject
+    });
+  });
+}
+
+const merchant = {
+  getToken,
+  setAuth,
+  getInfo,
+  clear,
+  isLoggedIn,
+  sendCode: (phone) => request('POST', '/merchant/send-code', { phone }),
+  login: (phone, code, code2) => request('POST', '/merchant/login', { phone, code, wxCode: code2 }),
+  autoLogin: (code) => request('POST', '/merchant/auto-login', { wxCode: code }),
+  me: () => request('GET', '/merchant/me'),
+  unbind: () => request('POST', '/merchant/unbind'),
+  wxCode,
+  // 商家订单（复用管理端接口，需要 role=admin 的 token）
+  listOrders: (status) => request('GET', '/admin/orders', status ? { status, pageSize: 100 } : { pageSize: 100 }),
+  orderDetail: (id) => request('GET', '/admin/orders/' + id),
+  setStatus: (id, status) => request('PUT', '/admin/orders/' + id + '/status', { status }),
+  stats: () => request('GET', '/admin/stats')
+};
+
+module.exports = merchant;
