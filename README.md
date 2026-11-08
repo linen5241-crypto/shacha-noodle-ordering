@@ -1,5 +1,7 @@
 # 沙茶面点单小程序
 
+> GitHub 私有仓库：https://github.com/linen5241-crypto/shacha-noodle-ordering
+
 参考古茗点单流程与绿色主题的沙茶面外卖/自取点单系统。
 
 ## 代码位置（本文件夹）
