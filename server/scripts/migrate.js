@@ -59,6 +59,8 @@ async function main() {
   // 堂食：新增履约类型 + 桌号
   await ensureEnum(conn, 'orders', 'fulfillment_type', ['dinein', 'delivery', 'pickup']);
   await addColumn(conn, 'orders', 'table_no', 'VARCHAR(16) AFTER address_id');
+  // 对账码：当日序号，方便顾客付款备注、商家对账
+  await addColumn(conn, 'orders', 'short_code', 'VARCHAR(8) AFTER table_no');
 
   // 商家小程序端：手机号 + 微信绑定登录
   await addColumn(conn, 'admins', 'phone', 'VARCHAR(32) UNIQUE');
@@ -67,6 +69,10 @@ async function main() {
 
   // 暂停接单
   await addColumn(conn, 'store', 'accepting_orders', 'TINYINT(1) NOT NULL DEFAULT 1');
+
+  // 线下收款：收款码图片 + 提示文案
+  await addColumn(conn, 'store', 'payment_qr', 'VARCHAR(255)');
+  await addColumn(conn, 'store', 'payment_tip', 'VARCHAR(255)');
 
   await conn.query(
     'CREATE TABLE IF NOT EXISTS login_codes (' +

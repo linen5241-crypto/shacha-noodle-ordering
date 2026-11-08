@@ -51,6 +51,7 @@ async function detail(req, res) {
       userId: order.user_id,
       fulfillmentType: order.fulfillment_type,
       tableNo: order.table_no,
+      shortCode: order.short_code,
       addressId: order.address_id,
       addressText: order.address_text,
       pickupTime: order.pickup_time,
@@ -138,8 +139,7 @@ async function cancel(req, res) {
   }
 }
 
-async function pay(req, res) {
-  try {
+async function pay(req, res) {  try {
     const [rows] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
     if (!rows.length) return res.status(404).json({ code: 404, message: 'Order not found' });
     const order = rows[0];
@@ -206,4 +206,53 @@ async function notify(req, res) {
   }
 }
 
-module.exports = { create, list, detail, cancel, pay, notify };
+/**
+ * 顾客点「我已经付款」：只是标记「声称已付」，等商家核对。
+ * 这不改变收款状态，商家必须自己确认，否则顾客可以白吃。
+ */
+async function claimPaid(req, res) {
+  try {
+    const [rows] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
+    if (!rows.length) return res.status(404).json({ code: 404, message: 'Order not found' });
+    const order = rows[0];
+    if (order.pay_status === 'paid') {
+      return res.json({ code: 0, data: { payStatus: 'paid', alreadyPaid: true }, message: 'ok' });
+    }
+    if (order.status === 'cancelled') {
+      return res.status(400).json({ code: 400, message: '订单已取消' });
+    }
+    await db.query("UPDATE orders SET pay_status = 'claiming', updated_at = NOW() WHERE id = ?", [order.id]);
+    return res.json({ code: 0, data: { payStatus: 'claiming' }, message: 'ok' });
+  } catch (err) {
+    return handleError(res, err);
+  }
+}
+
+/** 商家确认收款（线下扫码/现金）→ 订单进入待接单，并发放积分 */
+async function confirmPayment(req, res) {
+  try {
+    const [rows] = await db.query('SELECT * FROM orders WHERE id = ?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ code: 404, message: 'Order not found' });
+    const order = rows[0];
+    if (order.pay_status === 'paid') {
+      return res.json({ code: 0, data: { success: true, alreadyPaid: true }, message: 'ok' });
+    }
+    if (order.status === 'cancelled') {
+      return res.status(400).json({ code: 400, message: '订单已取消，不能确认收款' });
+    }
+    await db.query(
+      "UPDATE orders SET pay_status = 'paid', status = CASE WHEN status = 'pending' THEN 'paid' ELSE status END, updated_at = NOW() WHERE id = ?",
+      [order.id]
+    );
+    const award = await member.awardForOrder(order.id);
+    return res.json({
+      code: 0,
+      data: { success: true, payStatus: 'paid', pointsEarned: award.pointsEarned, points: award.points },
+      message: 'ok'
+    });
+  } catch (err) {
+    return handleError(res, err);
+  }
+}
+
+module.exports = { create, list, detail, cancel, pay, notify, claimPaid, confirmPayment };

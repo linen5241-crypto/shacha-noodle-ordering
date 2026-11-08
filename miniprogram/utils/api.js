@@ -54,6 +54,7 @@ const api = {
   getOrder: (id) => request('GET', '/orders/' + id),
   cancelOrder: (id) => request('POST', '/orders/' + id + '/cancel'),
   payOrder: (id) => request('POST', '/orders/' + id + '/pay'),
+  claimPaid: (id) => request('POST', '/orders/' + id + '/claim-paid'),
   getMemberSummary: () => request('GET', '/member/summary'),
   getPoints: () => request('GET', '/member/points')
 };

@@ -14,6 +14,7 @@ const STATUS_LABELS = {
 };
 
 const TABS = [
+  { key: 'pending', label: '待收款' },
   { key: 'paid', label: '待接单' },
   { key: 'preparing', label: '制作中' },
   { key: 'ready', label: '待取餐' },
@@ -22,6 +23,10 @@ const TABS = [
 
 // 每个状态下可推进的动作
 const ACTIONS = {
+  pending: [
+    { to: '__confirm_pay', label: '确认收款', primary: true },
+    { to: 'cancelled', label: '取消', danger: true }
+  ],
   paid: [{ to: 'accepted', label: '接单', primary: true }, { to: 'cancelled', label: '取消', danger: true }],
   accepted: [{ to: 'preparing', label: '开始制作', primary: true }],
   preparing: [{ to: 'ready', label: '出餐', primary: true }],
@@ -118,6 +123,8 @@ Page({
           typeShort: o.fulfillmentType === 'dinein' ? '堂食' : (o.fulfillmentType === 'delivery' ? '外卖' : '自取'),
           timeText: fmtTime(o.createdAt),
           amountText: Number(o.totalAmount || 0).toFixed(2),
+          payStatus: o.payStatus || '',
+          claiming: o.payStatus === 'claiming',
           actions: ACTIONS[o.status] || []
         }));
         this.setData({ orders, loading: false, error: '' });
@@ -129,6 +136,21 @@ Page({
           return;
         }
         this.setData({ loading: false, error: (e && e.message) || '加载失败' });
+      });
+  },
+  confirmPay(id) {
+    if (this.data.updating) return;
+    this.setData({ updating: true });
+    merchant.confirmPayment(id)
+      .then(() => {
+        this.setData({ updating: false });
+        wx.showToast({ title: '已确认收款', icon: 'success' });
+        this.load(true);
+        this.loadStats();
+      })
+      .catch((e) => {
+        this.setData({ updating: false });
+        wx.showToast({ title: (e && e.message) || '操作失败', icon: 'none' });
       });
   },
   setStatus(id, status) {
@@ -148,6 +170,14 @@ Page({
   },
   onAction(e) {
     const { id, to } = e.currentTarget.dataset;
+    if (to === '__confirm_pay') {
+      wx.showModal({
+        title: '确认收款',
+        content: '确认已经收到这笔钱了吗？确认后订单进入待接单。',
+        success: (r) => { if (r.confirm) this.confirmPay(id); }
+      });
+      return;
+    }
     if (to === 'cancelled') {
       wx.showModal({
         title: '取消订单',

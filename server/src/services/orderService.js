@@ -109,9 +109,12 @@ async function createOrder(userId, payload) {
     const discountAmount = round2(total * (1 - memberInfo.discount));
     const payable = round2(total - discountAmount + deliveryFee);
     const orderNo = 'ORD' + Date.now() + Math.floor(Math.random() * 1000);
+    // 对账码：当日序号（001、002…），顾客付款备注用，商家一眼对上
+    const [[todayCount]] = await conn.query('SELECT COUNT(*) AS c FROM orders WHERE created_at >= CURDATE()');
+    const shortCode = String(Number(todayCount.c) + 1).padStart(3, '0');
     const [orderResult] = await conn.query(
-      "INSERT INTO orders (order_no, user_id, fulfillment_type, address_id, table_no, address_text, pickup_time, phone, remark, total_amount, delivery_fee, discount_amount, points_earned, status, pay_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', 'unpaid')",
-      [orderNo, userId, fulfillmentType, addressId || null, tableNo, addressText, pickupTime || null, phone, remark || null, payable, deliveryFee, discountAmount]
+      "INSERT INTO orders (order_no, user_id, fulfillment_type, address_id, table_no, short_code, address_text, pickup_time, phone, remark, total_amount, delivery_fee, discount_amount, points_earned, status, pay_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', 'unpaid')",
+      [orderNo, userId, fulfillmentType, addressId || null, tableNo, shortCode, addressText, pickupTime || null, phone, remark || null, payable, deliveryFee, discountAmount]
     );
     const orderId = orderResult.insertId;
 

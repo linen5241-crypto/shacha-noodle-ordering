@@ -17,8 +17,27 @@ async function getStore(req, res) {
       minOrderAmount: Number(s.min_order_amount),
       deliveryEnabled: Boolean(s.delivery_enabled),
       pickupEnabled: Boolean(s.pickup_enabled),
-      acceptingOrders: s.accepting_orders === undefined ? true : Boolean(s.accepting_orders)
+      acceptingOrders: s.accepting_orders === undefined ? true : Boolean(s.accepting_orders),
+      paymentQr: s.payment_qr || '',
+      paymentTip: s.payment_tip || ''
     },
+    message: 'ok'
+  });
+}
+
+/** 商家：设置线下收款码与提示 */
+async function setPayment(req, res) {
+  const body = req.body || {};
+  const qr = body.paymentQr == null ? null : String(body.paymentQr).trim();
+  const tip = body.paymentTip == null ? null : String(body.paymentTip).trim();
+  await db.query(
+    'UPDATE store SET payment_qr = COALESCE(?, payment_qr), payment_tip = COALESCE(?, payment_tip)',
+    [qr, tip]
+  );
+  const [rows] = await db.query('SELECT payment_qr, payment_tip FROM store LIMIT 1');
+  return res.json({
+    code: 0,
+    data: { paymentQr: (rows[0] && rows[0].payment_qr) || '', paymentTip: (rows[0] && rows[0].payment_tip) || '' },
     message: 'ok'
   });
 }
@@ -35,4 +54,4 @@ async function setAccepting(req, res) {
   return res.json({ code: 0, data: { acceptingOrders: Boolean(value) }, message: 'ok' });
 }
 
-module.exports = { getStore, setAccepting };
+module.exports = { getStore, setAccepting, setPayment };

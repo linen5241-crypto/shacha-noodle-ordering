@@ -1,13 +1,34 @@
 // 后端地址配置
 //
-// 模拟器：留空 LAN_IP，直接用 localhost。
-// 真机预览：LAN_IP 填电脑局域网 IP（ipconfig 查 IPv4，如 '192.168.31.157'），
-//           手机与电脑连同一 Wi-Fi，并在开发者工具
-//           「详情 → 本地设置」勾选「不校验合法域名」。
-const LAN_IP = '';
+// 开发（开发者工具 / 真机预览）：走本机或局域网
+// 正式版（release）：走已备案的线上域名
+//
+// 小程序会根据当前版本自动选择，不需要手动改。
+
+const LAN_IP = ''; // 真机预览时填电脑局域网 IP，如 '192.168.31.157'
+
+// 线上地址：域名备案通过后填这里，正式版自动启用
+const PROD_URL = 'https://api.lin11.top/api/v1';
+
+function detectEnvVersion() {
+  try {
+    const info = wx.getAccountInfoSync();
+    return (info && info.miniProgram && info.miniProgram.envVersion) || 'develop';
+  } catch (e) {
+    return 'develop';
+  }
+}
+
+function resolveBaseUrl() {
+  const envVersion = detectEnvVersion();
+  if (envVersion === 'release') return PROD_URL;
+  if (LAN_IP) return 'http://' + LAN_IP + ':3000/api/v1';
+  return 'http://localhost:3000/api/v1';
+}
 
 module.exports = {
-  BASE_URL: LAN_IP ? 'http://' + LAN_IP + ':3000/api/v1' : 'http://localhost:3000/api/v1',
+  BASE_URL: resolveBaseUrl(),
+  PROD_URL: PROD_URL,
   MOCK: false,
 
   // 取餐方式开关。

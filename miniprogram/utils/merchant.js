@@ -75,6 +75,7 @@ const merchant = {
   listOrders: (status) => request('GET', '/admin/orders', status ? { status, pageSize: 100 } : { pageSize: 100 }),
   orderDetail: (id) => request('GET', '/admin/orders/' + id),
   setStatus: (id, status) => request('PUT', '/admin/orders/' + id + '/status', { status }),
+  confirmPayment: (id) => request('PUT', '/admin/orders/' + id + '/confirm-payment'),
   stats: () => request('GET', '/admin/stats')
 };
 

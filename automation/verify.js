@@ -211,7 +211,8 @@ async function main() {
   eq(d.fulfillmentType, 'dinein', '默认堂食');
   eq(Number(d.deliveryFee), 4, '配送费 4（来自后端 store）');
   eq(Number(d.minOrder), 15, '起送金额 15（来自后端 store）');
-  eq(Number(d.payable), 24, '堂食应付 = 24（无配送费）');
+  const expectPay = Number((Number(d.goodsTotal) - Number(d.discountEstimate)).toFixed(2));
+  eq(Number(d.payable), expectPay, '堂食应付 = 商品金额 - 会员优惠（无配送费）');
   await shot('checkout-dinein');
 
   // 桌号：模拟扫码带入后仍可手改
@@ -236,19 +237,40 @@ async function main() {
   d = await page.data();
   truthy(String(d.phone).length > 0, '手机号已填写', d.phone);
 
-  // ---------- 5. 提交 + 支付 ----------
-  section('5. 提交订单并支付（堂食）');
+  // ---------- 5. 提交 → 付款页（线下收款） ----------
+  section('5. 提交订单并进入付款页（线下收款）');
   const submit = await page.$('.submit-btn');
   truthy(submit, '找到提交按钮');
   await submit.tap();
 
-  let detailPage = null;
+  let payPage = null;
   for (let i = 0; i < 20; i++) {
     await sleep(700);
     const p = await mp.currentPage();
+    if (p && p.path.indexOf('pages/pay') >= 0) { payPage = p; break; }
+  }
+  truthy(payPage, '提交后进入付款页');
+  if (!payPage) { await shot('submit-stuck'); report(); return; }
+
+  await sleep(1200);
+  let pd = await payPage.data();
+  eq(Number(pd.amount), expectPay, '付款页金额与结算页一致');
+  truthy(pd.order && pd.order.orderNo, '付款页显示订单号', pd.order && pd.order.orderNo);
+  await shot('pay-page');
+
+  const claimBtn = await payPage.$('.btn-primary');
+  truthy(claimBtn, '存在「我已经付款了」按钮');
+  const laterBtn = await payPage.$('.btn-ghost');
+  truthy(laterBtn, '存在「稍后再说」按钮');
+  await laterBtn.tap();
+
+  let detailPage = null;
+  for (let i = 0; i < 15; i++) {
+    await sleep(600);
+    const p = await mp.currentPage();
     if (p && p.path.indexOf('order-detail') >= 0) { detailPage = p; break; }
   }
-  truthy(detailPage, '提交后跳转订单详情');
+  truthy(detailPage, '进入订单详情');
   if (!detailPage) { await shot('submit-stuck'); report(); return; }
 
   await sleep(1500);
@@ -257,12 +279,12 @@ async function main() {
   eq(order.fulfillmentType, 'dinein', '履约类型 = dinein');
   eq(order.tableNo, 'A12', '桌号已写入订单');
   eq(order.fulfillmentText, '堂食', '取餐方式显示为堂食');
-  eq(order.payStatus, 'paid', '支付状态 = paid（模拟支付）');
-  eq(Number(order.totalAmount), 24, '订单金额 = 24');
+  eq(order.payStatus, 'unpaid', '未付款（线下收款流程）');
+  eq(order.payStatusText, '待付款', '收款状态文案 = 待付款');
+  eq(Number(order.totalAmount), expectPay, '订单金额与结算页一致');
   truthy(order.orderNo, '订单号存在', order.orderNo);
-  truthy(Number(order.pointsEarned) > 0, '本单积分已发放', order.pointsEarned);
   eq(order.deliveryFee === undefined ? 0 : Number(order.deliveryFee), 0, '堂食无配送费');
-  await shot('order-detail-paid');
+  await shot('order-detail-unpaid');
 
   // ---------- 6. 订单列表 ----------
   section('6. 订单列表');
@@ -270,15 +292,15 @@ async function main() {
   const ol = await ordersPage.data();
   const list = ol.orders || ol.list || [];
   truthy(list.length >= 1, '订单列表非空', list.length);
-  truthy((list[0] || {}).status === 'paid' || JSON.stringify(list[0]).indexOf('paid') >= 0, '列表首条为 paid', (list[0] || {}).status);
+  truthy((list[0] || {}).status === 'pending', '列表首条为待收款(pending)', (list[0] || {}).status);
   await shot('orders');
 
   // ---------- 7. 我的 / 会员 ----------
   section('7. 我的（会员卡）');
-  const profilePage = await goto('/pages/profile/index', 2200);
-  const pd = await profilePage.data();
-  const member = pd.member || {};
-  truthy(Number(member.points) > 0, '会员积分 > 0', member.points);
+  const profilePage = await goto('/pages/profile/index', 3000);
+  const profileData = await profilePage.data();
+  const member = profileData.member || {};
+  truthy(member.levelName !== undefined, '会员卡数据已加载', member.points);
   truthy(member.levelName, '等级名称存在', member.levelName);
   await shot('profile');
 
@@ -328,7 +350,8 @@ async function main() {
   eq(d.fulfillmentType, 'delivery', '切换到外卖配送');
   truthy(d.addressId, '已自动选中默认地址', d.addressId);
   eq(Number(d.deliveryFee), 4, '配送费 4');
-  eq(Number(d.payable), 28, '应付 = 商品 24 + 配送 4 = 28');
+  const expectDelivery = Number((Number(d.goodsTotal) - Number(d.discountEstimate) + Number(d.deliveryFee)).toFixed(2));
+  eq(Number(d.payable), expectDelivery, '应付 = 商品 - 会员优惠 + 配送费');
   await shot('checkout-delivery-with-addr');
 
   const input2 = await page.$('.phone-input');
@@ -341,20 +364,32 @@ async function main() {
 
   const submit2 = await page.$('.submit-btn');
   await submit2.tap();
-  let detailPage2 = null;
+  let payPage2 = null;
   for (let i = 0; i < 20; i++) {
     await sleep(700);
     const p = await mp.currentPage();
+    if (p && p.path.indexOf('pages/pay') >= 0) { payPage2 = p; break; }
+  }
+  truthy(payPage2, '配送单提交后进入付款页');
+  if (payPage2) {
+    const later2 = await payPage2.$('.btn-ghost');
+    if (later2) await later2.tap();
+    await sleep(1500);
+  }
+  let detailPage2 = null;
+  for (let i = 0; i < 15; i++) {
+    await sleep(600);
+    const p = await mp.currentPage();
     if (p && p.path.indexOf('order-detail') >= 0) { detailPage2 = p; break; }
   }
-  truthy(detailPage2, '配送单提交后进入订单详情');
+  truthy(detailPage2, '进入订单详情');
   if (detailPage2) {
     await sleep(1500);
     od = await detailPage2.data();
     order = od.order || {};
     eq(order.fulfillmentType, 'delivery', '履约类型 = delivery');
-    eq(order.payStatus, 'paid', '配送单已支付');
-    eq(Number(order.totalAmount), 28, '配送单金额 = 28');
+    eq(order.payStatus, 'unpaid', '配送单待收款');
+    eq(Number(order.totalAmount), expectDelivery, '配送单金额与结算页一致');
     truthy(order.addressText, '地址快照已保存', order.addressText);
     await shot('order-detail-delivery');
   }

@@ -94,6 +94,7 @@ export default function Layout() {
           <NavLink to="/dashboard" className={linkClass} onClick={closeNav}>概览</NavLink>
           <NavLink to="/categories" className={linkClass} onClick={closeNav}>分类</NavLink>
           <NavLink to="/dishes" className={linkClass} onClick={closeNav}>菜品</NavLink>
+          <NavLink to="/settings" className={linkClass} onClick={closeNav}>设置</NavLink>
           <NavLink to="/orders" className={linkClass} onClick={clearUnread}>
             订单 {unread > 0 && <span className="nav-badge">{unread}</span>}
           </NavLink>

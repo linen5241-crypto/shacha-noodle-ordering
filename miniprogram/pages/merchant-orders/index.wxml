@@ -51,7 +51,10 @@
           </view>
           <view class="m-card-mid">
             <text class="m-order-no">{{item.orderNo}}</text>
-            <text class="m-meta">{{item.timeText}} · {{item.itemsCount}} 件</text>
+            <view class="m-meta-row">
+              <text class="m-meta">{{item.timeText}} · {{item.itemsCount}} 件</text>
+              <text wx:if="{{item.claiming}}" class="m-claimed">顾客点了已付款</text>
+            </view>
           </view>
           <text class="status status-{{item.status}}">{{item.statusLabel}}</text>
         </view>

@@ -9,7 +9,11 @@ const TYPE_LABEL = { dinein: '堂食', pickup: '外带自取', delivery: '外卖
 
 function buildText(order) {
   const lines = [];
-  lines.push('【新订单】' + order.orderNo);
+  const t = order.createdAt ? new Date(order.createdAt) : new Date();
+  const hhmm = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+  lines.push('【新订单】' + (order.shortCode ? '对账码 ' + order.shortCode : order.orderNo));
+  lines.push('对账码：' + (order.shortCode || '-') + '（顾客付款备注里会出现这 3 位）');
+  lines.push('下单时间：' + hhmm);
   lines.push('类型：' + (TYPE_LABEL[order.fulfillmentType] || order.fulfillmentType));
   if (order.tableNo) lines.push('桌号：' + order.tableNo);
   lines.push('金额：¥' + Number(order.totalAmount || 0).toFixed(2) + (order.deliveryFee ? '（含配送费 ¥' + Number(order.deliveryFee).toFixed(2) + '）' : ''));
@@ -17,6 +21,7 @@ function buildText(order) {
   lines.push('电话：' + (order.phone || '-'));
   if (order.items) lines.push('商品：' + order.items);
   if (order.remark) lines.push('备注：' + order.remark);
+  lines.push('订单号：' + order.orderNo);
   return lines.join('\n');
 }
 

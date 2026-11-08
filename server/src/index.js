@@ -5,12 +5,17 @@ const morgan = require('morgan');
 
 const app = express();
 
-app.use(cors());
+// 部署在 Nginx 后面时，让 req.ip / 日志拿到真实客户端 IP
+if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
+
+// CORS：生产用 CORS_ORIGINS 限定来源（逗号分隔）；留空则放开，仅适合本地开发
+const corsOrigins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+app.use(cors(corsOrigins.length ? { origin: corsOrigins, credentials: false } : {}));
 // 保留原始报文：微信支付回调验签必须用原始字节，不能用重新序列化的 JSON
 app.use(express.json({
   verify: (req, res, buf) => { req.rawBody = buf; }
 }));
-app.use(morgan('dev'));
+app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
 app.get('/health', (req, res) => {
   res.json({ code: 0, data: { status: 'ok' }, message: 'ok' });

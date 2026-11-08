@@ -227,3 +227,20 @@
   color: var(--ink-3);
   margin-top: 4rpx;
 }
+
+/* ---------- 顾客已声称付款 ---------- */
+.m-meta-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.m-claimed {
+  font-size: 20rpx;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  padding: 2rpx 10rpx;
+  border-radius: var(--r-sm);
+  font-weight: 600;
+}
+

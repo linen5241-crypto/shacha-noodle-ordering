@@ -8,4 +8,5 @@ router.get('/', c.list);
 router.get('/:id', c.detail);
 router.post('/:id/cancel', c.cancel);
 router.post('/:id/pay', c.pay);
+router.post('/:id/claim-paid', c.claimPaid);
 module.exports = router;

@@ -144,26 +144,12 @@ Page({
     wx.showLoading({ title: '提交中' });
     api.createOrder(payload).then((res) => {
       cart.clear();
-      return this.payAndGo(res.orderId);
+      wx.hideLoading();
+      // 线下收款流程：提交后进入付款页（长按识别收款码），
+      // 店家在接单台确认收款后才进入制作。
+      wx.redirectTo({ url: '/pages/pay/index?id=' + res.orderId });
     }).catch(() => {
       wx.hideLoading();
-    });
-  },
-  payAndGo(orderId) {
-    return api.payOrder(orderId).then((pay) => {
-      wx.hideLoading();
-      if (pay && pay.payParams) {
-        wx.requestPayment(Object.assign({}, pay.payParams, {
-          success: () => wx.redirectTo({ url: '/pages/order-detail/index?id=' + orderId }),
-          fail: () => wx.redirectTo({ url: '/pages/order-detail/index?id=' + orderId })
-        }));
-      } else {
-        wx.showToast({ title: '支付成功', icon: 'success' });
-        setTimeout(() => wx.redirectTo({ url: '/pages/order-detail/index?id=' + orderId }), 700);
-      }
-    }).catch(() => {
-      wx.hideLoading();
-      wx.redirectTo({ url: '/pages/order-detail/index?id=' + orderId });
     });
   }
 });

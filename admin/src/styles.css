@@ -417,3 +417,36 @@ button.danger {
   .cards { grid-template-columns: 1fr; }
   .page-head h2 { font-size: 17px; }
 }
+
+/* ---------- 门店设置 ---------- */
+.muted-line {
+  font-size: 14px;
+  color: var(--ink-3);
+  line-height: 1.7;
+  margin: 6px 0;
+}
+.ok-tip {
+  background: #E3F1E4;
+  color: #2F6E4A;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.qr-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px;
+  background: var(--surface-2);
+  border-radius: 10px;
+}
+.qr-preview img {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+}
+

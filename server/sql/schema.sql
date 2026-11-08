@@ -43,7 +43,9 @@ CREATE TABLE IF NOT EXISTS store (
   min_order_amount DECIMAL(10,2) DEFAULT 0,
   delivery_enabled TINYINT(1) DEFAULT 1,
   pickup_enabled TINYINT(1) DEFAULT 1,
-  accepting_orders TINYINT(1) NOT NULL DEFAULT 1
+  accepting_orders TINYINT(1) NOT NULL DEFAULT 1,
+  payment_qr VARCHAR(255),
+  payment_tip VARCHAR(255)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -87,6 +89,7 @@ CREATE TABLE IF NOT EXISTS orders (
   fulfillment_type ENUM('dinein','delivery','pickup') NOT NULL,
   address_id INT,
   table_no VARCHAR(16),
+  short_code VARCHAR(8),
   pickup_time VARCHAR(64),
   phone VARCHAR(32) NOT NULL,
   remark TEXT,

@@ -9,6 +9,7 @@
     "pages/address-edit/index",
     "pages/points/index",
     "pages/profile/index",
+    "pages/pay/index",
     "pages/merchant-login/index",
     "pages/merchant-orders/index"
   ],

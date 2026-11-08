@@ -1,0 +1,53 @@
+<view class="pay-page">
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+
+  <block wx:else>
+    <!-- 金额 -->
+    <view class="pay-head">
+      <text class="pay-label">应付金额</text>
+      <view class="pay-amount"><text class="pay-yen">¥</text>{{amount}}</view>
+      <view wx:if="{{order.shortCode}}" class="pay-code-box">
+        <text class="pay-code-label">付款备注填</text>
+        <text class="pay-code">{{order.shortCode}}</text>
+      </view>
+      <text class="pay-order-no">{{order.orderNo}}</text>
+    </view>
+
+    <!-- 收款码 -->
+    <view class="card qr-card" wx:if="{{hasQr}}">
+      <image class="qr-img"
+             src="{{store.paymentQr}}"
+             mode="aspectFit"
+             show-menu-by-longpress="{{true}}"
+             bindtap="onPreview"></image>
+      <text class="qr-hint">长按二维码识别付款</text>
+      <text class="qr-tip">{{tip}}</text>
+    </view>
+
+    <view class="card qr-card" wx:else>
+      <text class="qr-hint">请到柜台付款</text>
+      <text class="qr-tip">店家还没配置收款码</text>
+    </view>
+
+    <!-- 说明 -->
+    <view class="card note-card">
+      <view class="note-row">
+        <text class="note-num">1</text>
+        <text class="note-text">长按上方二维码，选择「识别图中二维码」</text>
+      </view>
+      <view class="note-row">
+        <text class="note-num">2</text>
+        <text class="note-text">付款金额 <text class="note-strong">¥{{amount}}</text><block wx:if="{{order.shortCode}}">，备注填 <text class="note-strong">{{order.shortCode}}</text></block></text>
+      </view>
+      <view class="note-row">
+        <text class="note-num">3</text>
+        <text class="note-text">付完点下面的按钮，店员确认后开始制作</text>
+      </view>
+    </view>
+
+    <view class="pay-actions">
+      <view class="btn-primary" bindtap="onClaimed">{{claiming ? '提交中…' : '我已经付款了'}}</view>
+      <view class="btn-ghost" bindtap="goOrder">稍后再说</view>
+    </view>
+  </block>
+</view>

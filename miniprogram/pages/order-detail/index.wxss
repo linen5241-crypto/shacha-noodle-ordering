@@ -292,3 +292,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+
+/* ---------- 收款状态 ---------- */
+.head-sub {
+  margin-top: var(--sp-2);
+}
+.pay-status {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 3rpx 12rpx;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+.pay-status.unpaid {
+  background: #FBEEEB;
+  color: var(--price);
+}
+.pay-status.claiming {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+.pay-status.paid {
+  background: #E3F1E4;
+  color: #2F6E4A;
+}
+

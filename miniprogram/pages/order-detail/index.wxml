@@ -4,7 +4,10 @@
       <text class="order-no">{{order.orderNo}}</text>
       <text class="status status-{{order.status}}">{{order.statusLabel}}</text>
     </view>
-    <text class="muted">{{order.createdAtText}}</text>
+    <view class="flex-between head-sub">
+      <text class="muted">{{order.createdAtText}}</text>
+      <text class="pay-status {{order.payStatus}}">{{order.payStatusText}}</text>
+    </view>
   </view>
 
   <view class="card">
@@ -44,7 +47,7 @@
   </view>
 
   <view class="actions">
-    <view wx:if="{{order.status==='pending'}}" class="btn-primary" bindtap="onPay">立即支付</view>
+    <view wx:if="{{order.needPay && order.status!=='cancelled'}}" class="btn-primary" bindtap="goPay">去付款</view>
     <view wx:if="{{order.status==='pending'||order.status==='paid'}}" class="btn-danger" bindtap="onCancelTap">取消订单</view>
   </view>
   <view style="height:40rpx;"></view>

@@ -1,0 +1,124 @@
+.pay-page {
+  min-height: 100vh;
+  background: var(--paper);
+  padding: var(--sp-4) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom));
+}
+
+/* ---------- 金额 ---------- */
+.pay-head {
+  text-align: center;
+  padding: var(--sp-5) 0 var(--sp-4);
+}
+.pay-label {
+  display: block;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+.pay-amount {
+  margin-top: var(--sp-2);
+  font-size: 72rpx;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1rpx;
+}
+.pay-yen {
+  font-size: 40rpx;
+  font-weight: 600;
+  margin-right: 4rpx;
+}
+.pay-order-no {
+  display: block;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 收款码 ---------- */
+.qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--sp-5) var(--sp-4);
+}
+.qr-img {
+  width: 420rpx;
+  height: 420rpx;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.qr-hint {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink);
+}
+.qr-tip {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* ---------- 步骤说明 ---------- */
+.note-card { margin-top: var(--sp-3); padding: var(--sp-4); }
+.note-row {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-2) 0;
+}
+.note-num {
+  flex: none;
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.note-text {
+  flex: 1;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+.note-strong { font-weight: 700; color: var(--price); }
+
+/* ---------- 操作 ---------- */
+.pay-actions {
+  margin-top: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* ---------- 对账码 ---------- */
+.pay-code-box {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: 10rpx 20rpx;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  border: 1rpx solid var(--accent-line);
+}
+.pay-code-label {
+  font-size: var(--fs-xs);
+  color: var(--accent-deep);
+  opacity: 0.85;
+}
+.pay-code {
+  font-size: 40rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  color: var(--accent-deep);
+  font-variant-numeric: tabular-nums;
+}
+

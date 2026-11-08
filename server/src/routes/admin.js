@@ -17,6 +17,7 @@ router.get('/dishes', dishController.list);
 
 // 暂停 / 恢复接单
 router.put('/store/accepting', storeController.setAccepting);
+router.put('/store/payment', storeController.setPayment);
 
 router.post('/categories', categoryController.create);
 router.put('/categories/:id', categoryController.update);
@@ -30,6 +31,7 @@ router.patch('/dishes/:id/status', dishController.updateStatus);
 router.get('/orders', adminController.listOrders);
 router.get('/orders/:id', adminController.getOrder);
 router.put('/orders/:id/status', adminController.updateOrderStatus);
+router.put('/orders/:id/confirm-payment', require('../controllers/orderController').confirmPayment);
 
 router.get('/stats', adminController.stats);
 

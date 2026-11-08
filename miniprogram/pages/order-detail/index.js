@@ -1,6 +1,13 @@
 const api = require('../../utils/api');
 const fulfillment = require('../../utils/fulfillment');
 
+const PAY_STATUS_MAP = {
+  unpaid: '待付款',
+  claiming: '待店家确认收款',
+  paid: '已收款',
+  refund_pending: '退款处理中'
+};
+
 const STATUS_MAP = {
   pending: '待支付',
   paid: '待接单',
@@ -31,6 +38,8 @@ Page({
       o.statusLabel = STATUS_MAP[o.status] || o.status;
       o.createdAtText = fmtTime(o.createdAt);
       o.fulfillmentText = fulfillment.labelOf(o.fulfillmentType);
+      o.payStatusText = PAY_STATUS_MAP[o.payStatus] || '';
+      o.needPay = o.payStatus === 'unpaid' || o.payStatus === 'claiming';
       o.deliveryFeeText = Number(o.deliveryFee || 0).toFixed(2);
       o.totalAmountText = Number(o.totalAmount || 0).toFixed(2);
       o.discountText = Number(o.discountAmount || 0).toFixed(2);
@@ -53,6 +62,9 @@ Page({
         this.load();
       }
     }).catch(() => { wx.hideLoading(); });
+  },
+  goPay() {
+    wx.navigateTo({ url: '/pages/pay/index?id=' + this.orderId });
   },
   onCancelTap() { this.setData({ showCancel: true }); },
   onCancelClose() { this.setData({ showCancel: false }); },
