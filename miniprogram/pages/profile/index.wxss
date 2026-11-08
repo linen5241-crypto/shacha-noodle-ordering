@@ -209,3 +209,34 @@
 }
 .merchant-entry:active { color: var(--ink-2); }
 
+/* 确认为商家账号后的放大入口 */
+.merchant-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--ink);
+  min-height: 148rpx;
+}
+.merchant-card:active { opacity: 0.92; }
+.merchant-card-body { flex: 1; min-width: 0; }
+.merchant-card-title {
+  font-size: 38rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 0.5rpx;
+}
+.merchant-card-sub {
+  margin-top: 8rpx;
+  font-size: var(--fs-sm);
+  color: rgba(255, 255, 255, 0.62);
+}
+.merchant-card-arrow {
+  width: 36rpx;
+  height: 36rpx;
+  opacity: 0.55;
+  filter: invert(1);
+}
+

@@ -57,6 +57,12 @@ async function createOrder(userId, payload) {
     const [storeRows] = await conn.query('SELECT * FROM store LIMIT 1');
     if (!storeRows.length) throw Object.assign(new Error('Store not found'), { status: 404 });
     const store = storeRows[0];
+
+    // 门店暂停接单：服务端必须拦，不能只靠前端提示
+    if (store.accepting_orders !== undefined && store.accepting_orders !== null && !Number(store.accepting_orders)) {
+      throw Object.assign(new Error('门店已暂停接单，请稍后再试'), { status: 400 });
+    }
+
     const deliveryFee = fulfillmentType === 'delivery' ? Number(store.delivery_fee) : 0;
 
     let addressText = null;

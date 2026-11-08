@@ -3,7 +3,7 @@ const api = require('../../utils/api');
 const merchant = require('../../utils/merchant');
 
 Page({
-  data: { user: null, loggedIn: false, member: null },
+  data: { user: null, loggedIn: false, member: null, isMerchant: false, merchantName: '' },
   onShow() {
     const u = auth.getUser();
     const t = auth.getToken();
@@ -12,6 +12,28 @@ Page({
       api.getMe().then((u2) => { auth.setUser(u2); this.setData({ user: u2 }); }).catch(() => {});
       this.loadMember();
     }
+    this.checkMerchant();
+  },
+  /**
+   * 判断当前账号是否商家：
+   * - 已登录商家（本地有 merchantToken）→ 直接显示放大入口
+   * - 否则用微信 openid / 顾客手机号向后端确认，只有命中商家名单才显示
+   */
+  checkMerchant() {
+    if (merchant.isLoggedIn()) {
+      const info = merchant.getInfo() || {};
+      this.setData({ isMerchant: true, merchantName: info.name || info.username || '' });
+      return;
+    }
+    merchant.wxCode()
+      .then((code) => merchant.status(code))
+      .then((r) => {
+        this.setData({
+          isMerchant: Boolean(r && r.isMerchant),
+          merchantName: (r && r.name) || ''
+        });
+      })
+      .catch(() => this.setData({ isMerchant: false }));
   },
   loadMember() {
     api.getMemberSummary().then((m) => {

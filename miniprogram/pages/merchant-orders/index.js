@@ -1,4 +1,5 @@
 const merchant = require('../../utils/merchant');
+const api = require('../../utils/api');
 const fulfillment = require('../../utils/fulfillment');
 
 const STATUS_LABELS = {
@@ -44,6 +45,8 @@ Page({
     loading: true,
     error: '',
     stats: null,
+    accepting: true,
+    toggling: false,
     detail: null,
     detailLoading: false,
     updating: false
@@ -55,9 +58,33 @@ Page({
     }
     this.load();
     this.loadStats();
+    this.loadAccepting();
     this._timer = setInterval(() => { this.load(true); this.loadStats(); }, 15000);
   },
+  loadAccepting() {
+    return api.getStore()
+      .then((s) => {
+        if (!s) return;
+        this.setData({ accepting: s.acceptingOrders !== false });
+      })
+      .catch(() => {});
+  },
+  onToggleAccepting(e) {
+    const next = Boolean(e.detail.value);
+    if (this.data.toggling) return;
+    this.setData({ toggling: true });
+    merchant.setAccepting(next)
+      .then(() => {
+        this.setData({ accepting: next, toggling: false });
+        wx.showToast({ title: next ? '已恢复接单' : '已暂停接单', icon: 'none' });
+      })
+      .catch((err) => {
+        this.setData({ accepting: !next, toggling: false });
+        wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' });
+      });
+  },
   loadStats() {
+
     return merchant.stats()
       .then((s) => {
         if (!s) return;

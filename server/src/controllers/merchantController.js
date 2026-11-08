@@ -134,6 +134,41 @@ async function autoLogin(req, res) {
   return res.json({ code: 0, data: { token, merchant: merchantOf(admin) }, message: 'ok' });
 }
 
+/** POST /merchant/status  body:{wxCode}  判断当前账号是否商家（不签发 token，只用于显示入口） */
+async function status(req, res) {
+  const wxCode = (req.body || {}).wxCode;
+  let openid = null;
+  if (wxCode) openid = await resolveOpenid(wxCode);
+
+  // 登录顾客的手机号（带了 user token 才取得到）
+  let phone = null;
+  if (req.user && req.user.id) {
+    const [u] = await db.query('SELECT phone FROM users WHERE id = ?', [req.user.id]);
+    if (u.length && u[0].phone) phone = u[0].phone;
+  }
+
+  let merchant = null;
+  if (openid) {
+    const [rows] = await db.query('SELECT * FROM admins WHERE openid = ? LIMIT 1', [openid]);
+    if (rows.length) merchant = rows[0];
+  }
+  if (!merchant && phone) {
+    const [rows] = await db.query('SELECT * FROM admins WHERE phone = ? LIMIT 1', [phone]);
+    if (rows.length) merchant = rows[0];
+  }
+
+  return res.json({
+    code: 0,
+    data: {
+      isMerchant: Boolean(merchant),
+      name: merchant ? (merchant.name || merchant.username) : null,
+      // 命中手机号但还没绑定微信 → 提示走一次验证码登录
+      needBind: Boolean(merchant && openid && merchant.openid !== openid)
+    },
+    message: 'ok'
+  });
+}
+
 /** GET /merchant/me  需要 admin 角色 */
 async function me(req, res) {
   const [rows] = await db.query('SELECT * FROM admins WHERE id = ?', [req.admin.id]);
@@ -147,4 +182,4 @@ async function unbind(req, res) {
   return res.json({ code: 0, data: { unbound: true }, message: 'ok' });
 }
 
-module.exports = { sendCode, login, autoLogin, me, unbind, CODE_TTL_SECONDS };
+module.exports = { sendCode, login, autoLogin, me, unbind, status, CODE_TTL_SECONDS };

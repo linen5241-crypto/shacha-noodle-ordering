@@ -18,6 +18,15 @@
     </view>
   </view>
 
+  <!-- 暂停接单 -->
+  <view class="accept-bar {{accepting ? '' : 'paused'}}">
+    <view class="accept-text">
+      <text class="accept-title">{{accepting ? '正在接单' : '已暂停接单'}}</text>
+      <text class="accept-sub">{{accepting ? '顾客可以正常下单' : '顾客点单时会看到暂停提示'}}</text>
+    </view>
+    <switch checked="{{accepting}}" bindchange="onToggleAccepting" color="#B87500" />
+  </view>
+
   <!-- 分类 -->
   <scroll-view scroll-x class="m-tabs">
     <block wx:for="{{tabs}}" wx:key="key">

@@ -33,4 +33,17 @@ function verifyAdmin(req, res, next) {
   }
 }
 
-module.exports = { verifyUser, verifyAdmin };
+/** 可选身份：有合法 token 就挂上，没有也放行（用于「是否商家」这类判定） */
+function optionalAuth(req, res, next) {
+  try {
+    const token = getToken(req);
+    if (token) {
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (payload.role === 'user') req.user = { id: payload.id, role: 'user' };
+      if (payload.role === 'admin') req.admin = { id: payload.id, role: 'admin' };
+    }
+  } catch (err) { /* 无效 token 视为游客 */ }
+  next();
+}
+
+module.exports = { verifyUser, verifyAdmin, optionalAuth };

@@ -38,5 +38,13 @@
     <view class="menu-item" wx:if="{{loggedIn}}" bindtap="onLogout"><text>退出登录</text><text class="arrow">›</text></view>
   </view>
 
-  <view class="merchant-entry" bindtap="goMerchant">商家入口</view>
+  <!-- 商家入口：确认是商家账号时放大显示，否则只留一个小文字链 -->
+  <view wx:if="{{isMerchant}}" class="merchant-card" bindtap="goMerchant">
+    <view class="merchant-card-body">
+      <view class="merchant-card-title">商家接单台</view>
+      <view class="merchant-card-sub">{{merchantName ? merchantName + ' · ' : ''}}新订单 · 暂停接单</view>
+    </view>
+    <image class="ic merchant-card-arrow" src="/images/icons/chevron.png" mode="aspectFit" />
+  </view>
+  <view wx:else class="merchant-entry" bindtap="goMerchant">商家入口</view>
 </view>

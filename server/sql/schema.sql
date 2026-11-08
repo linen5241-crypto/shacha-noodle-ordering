@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS store (
   delivery_fee DECIMAL(10,2) DEFAULT 0,
   min_order_amount DECIMAL(10,2) DEFAULT 0,
   delivery_enabled TINYINT(1) DEFAULT 1,
-  pickup_enabled TINYINT(1) DEFAULT 1
+  pickup_enabled TINYINT(1) DEFAULT 1,
+  accepting_orders TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS categories (

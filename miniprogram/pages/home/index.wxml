@@ -1,6 +1,12 @@
 <!-- 点单页：门店 + 自取/外卖 + 搜索 + 分类 + 菜品 + 悬浮购物车 -->
 <view class="page">
 
+  <!-- 门店暂停接单提示（常驻，弹窗只弹一次） -->
+  <view wx:if="{{store && store.acceptingOrders === false}}" class="pause-banner">
+    <text class="pause-title">门店暂停接单</text>
+    <text class="pause-sub">可以先看看菜单，恢复接单后再下单</text>
+  </view>
+
   <!-- 顶部：营销图 + 点单/外送 + 搜索 -->
   <view class="topbar">
     <swiper class="banner"

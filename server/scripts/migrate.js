@@ -65,6 +65,9 @@ async function main() {
   await addColumn(conn, 'admins', 'openid', 'VARCHAR(64)');
   await addColumn(conn, 'admins', 'name', 'VARCHAR(64)');
 
+  // 暂停接单
+  await addColumn(conn, 'store', 'accepting_orders', 'TINYINT(1) NOT NULL DEFAULT 1');
+
   await conn.query(
     'CREATE TABLE IF NOT EXISTS login_codes (' +
     ' id INT AUTO_INCREMENT PRIMARY KEY,' +

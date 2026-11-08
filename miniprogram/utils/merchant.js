@@ -66,6 +66,10 @@ const merchant = {
   autoLogin: (code) => request('POST', '/merchant/auto-login', { wxCode: code }),
   me: () => request('GET', '/merchant/me'),
   unbind: () => request('POST', '/merchant/unbind'),
+  /** 判断当前账号是否商家（用于「我的」页是否显示放大的入口） */
+  status: (code) => request('POST', '/merchant/status', { wxCode: code }),
+  // 门店状态
+  setAccepting: (accepting) => request('PUT', '/admin/store/accepting', { accepting: !!accepting }),
   wxCode,
   // 商家订单（复用管理端接口，需要 role=admin 的 token）
   listOrders: (status) => request('GET', '/admin/orders', status ? { status, pageSize: 100 } : { pageSize: 100 }),

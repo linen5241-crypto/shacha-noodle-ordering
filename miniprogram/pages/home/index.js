@@ -47,6 +47,16 @@ Page({
       this.setData({
         store: Object.assign({}, s, { openTime: hm(s.openTime), closeTime: hm(s.closeTime) })
       });
+      // 门店暂停接单：本次打开只弹一次，页面上另有常驻提示条
+      if (s.acceptingOrders === false && !this._pauseNotified) {
+        this._pauseNotified = true;
+        wx.showModal({
+          title: '门店暂停接单',
+          content: '店家暂时停止接单，可以先看看菜单，稍后再来。',
+          showCancel: false,
+          confirmText: '知道了'
+        });
+      }
     }).catch(() => {});
   },
   onTypeTap(e) {
