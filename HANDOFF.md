@@ -188,10 +188,42 @@ npm test        # 验签单测(7 项) + 上面的 e2e
 
 ### 8.4 仍未解决的已知问题
 
-1. **小程序端未验证** — 本机没有微信开发者工具，`miniprogram/` 一行都没实际跑过；
-   `miniprogram/utils/config.js` 的 `BASE_URL` 还是旧机器的 `192.168.19.152`，
-   本机模拟器应改为 `http://localhost:3000/api/v1`。
+1. ~~**小程序端未验证**~~ — 已补验证（见 8.5），63 项端到端全绿。
 2. **退款未实现** — `refund_pending` 只是标记，没有退款接口与对账。
 3. `store.delivery_enabled` / `pickup_enabled` 服务端仍未校验，关店后仍可下对应类型订单。
 4. 订单号 `ORD + Date.now() + random(0..999)` 高并发下可能撞号（有 UNIQUE 兜底但会 500）。
 5. 接口无速率限制，`/auth/wx-login` 无任何防刷。
+6. **地址表单 UI 未走自动化** — `pages/address-edit` 的表单保存只做了接口层验证
+   （端到端里用同一用户 token 调 API 建地址），页面本身的表单交互没有脚本覆盖。
+
+### 8.5 小程序端验证（2026-11-08）
+
+微信开发者工具装在 `D:\Software\Tencent\微信web开发者工具`，CLI 已开服务端口
+（首次 `cli.bat` 会问，输 `y` 即可），账号已登录，AppID `wx475e5fc77193271f`。
+
+启动自动化会话：
+
+```bash
+cd 'D:\Software\Tencent\微信web开发者工具'
+cmd /c "cli.bat auto --project `"D:\Desktop\DSH_Test\shacha-noodle-ordering\miniprogram`" --auto-port 9420 --lang zh"
+```
+
+跑端到端（另开一个 shell，**不要关掉上面的 auto 会话**）：
+
+```bash
+cd automation
+npm install          # miniprogram-automator
+node verify.js       # 63 项；截图落在 automation/shots/
+```
+
+`verify.js` 覆盖：首页分类/搜索、规格弹窗加价、购物车增减、结算自取、
+提交支付、订单详情、订单列表、会员卡、配送地址与地址快照。
+实测结果 63 通过 0 失败，截图见 `automation/shots/01-home.png`～`12-order-detail-delivery.png`。
+
+注意：
+
+- `automation/` 下原有的 `e2e.js` / `e2e2.js` 等是上一台机器的脚本，未在本机回归，
+  以 `verify.js` 为准。
+- 不要调用 `miniProgram.close()`，会关掉模拟器窗口。
+- `miniprogram/utils/config.js` 的 `BASE_URL` 已改为模拟器可用的 `localhost`，
+  真机调试把 `LAN_IP` 填成电脑局域网 IP 即可（原先硬编码的 `192.168.19.152` 已失效）。
