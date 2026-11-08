@@ -78,10 +78,21 @@ async function createOrder(userId, payload) {
       normalized.push({ dish, spec: item.spec || null, qty, remark: item.remark || null, price });
     }
 
+    // 起送金额校验：按商品金额（不含配送费、不含会员折扣）判断，与小程序 checkout 保持一致。
+    // 前端拦截可以被绕过，服务端必须再校验一次。
+    if (fulfillmentType === 'delivery') {
+      const minOrderAmount = Number(store.min_order_amount || 0);
+      if (minOrderAmount > 0 && total < minOrderAmount) {
+        throw Object.assign(
+          new Error('未达起送金额 ¥' + minOrderAmount.toFixed(2)),
+          { status: 400 }
+        );
+      }
+    }
+
     const memberInfo = await member.getUserLevel(conn, userId);
     const discountAmount = round2(total * (1 - memberInfo.discount));
     const payable = round2(total - discountAmount + deliveryFee);
-
     const orderNo = 'ORD' + Date.now() + Math.floor(Math.random() * 1000);
     const [orderResult] = await conn.query(
       "INSERT INTO orders (order_no, user_id, fulfillment_type, address_id, address_text, pickup_time, phone, remark, total_amount, delivery_fee, discount_amount, points_earned, status, pay_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', 'unpaid')",

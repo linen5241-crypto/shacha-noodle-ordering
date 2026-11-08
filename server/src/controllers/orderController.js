@@ -76,14 +76,63 @@ async function detail(req, res) {
 }
 
 async function cancel(req, res) {
-  const [rows] = await db.query('SELECT * FROM orders WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
-  if (!rows.length) return res.status(404).json({ code: 404, message: 'Order not found' });
-  const order = rows[0];
-  if (order.status === 'completed' || order.status === 'cancelled') {
-    return res.status(400).json({ code: 400, message: 'Order cannot be cancelled' });
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    // 行锁防止并发重复取消导致库存被重复归还
+    const [rows] = await conn.query('SELECT * FROM orders WHERE id = ? AND user_id = ? FOR UPDATE', [req.params.id, req.user.id]);
+    if (!rows.length) {
+      await conn.rollback();
+      return res.status(404).json({ code: 404, message: 'Order not found' });
+    }
+    const order = rows[0];
+    if (order.status === 'completed' || order.status === 'cancelled') {
+      await conn.rollback();
+      return res.status(400).json({ code: 400, message: 'Order cannot be cancelled' });
+    }
+
+    // 归还库存（下单时已扣减）与销量
+    const [items] = await conn.query('SELECT dish_id, qty FROM order_items WHERE order_id = ?', [order.id]);
+    for (const item of items) {
+      await conn.query(
+        'UPDATE dishes SET stock = stock + ?, sales = GREATEST(0, sales - ?) WHERE id = ?',
+        [item.qty, item.qty, item.dish_id]
+      );
+    }
+
+    // 已支付订单取消：钱尚未原路退回，标记 refund_pending，并回收本单积分，避免刷单刷等级
+    let payStatus = order.pay_status;
+    let pointsReverted = 0;
+    if (order.pay_status === 'paid') {
+      const reversal = await member.revertForOrder(conn, order);
+      pointsReverted = reversal.reverted;
+      payStatus = 'refund_pending';
+    }
+
+    await conn.query(
+      "UPDATE orders SET status = 'cancelled', pay_status = ?, updated_at = NOW() WHERE id = ?",
+      [payStatus, order.id]
+    );
+    await conn.commit();
+
+    return res.json({
+      code: 0,
+      data: {
+        orderId: Number(order.id),
+        status: 'cancelled',
+        payStatus: payStatus,
+        refundPending: payStatus === 'refund_pending',
+        pointsReverted: pointsReverted
+      },
+      message: 'ok'
+    });
+  } catch (err) {
+    await conn.rollback();
+    return handleError(res, err);
+  } finally {
+    conn.release();
   }
-  await db.query("UPDATE orders SET status = 'cancelled', updated_at = NOW() WHERE id = ?", [req.params.id]);
-  return res.json({ code: 0, data: { orderId: Number(req.params.id), status: 'cancelled' }, message: 'ok' });
 }
 
 async function pay(req, res) {
@@ -119,15 +168,32 @@ async function pay(req, res) {
 
 async function notify(req, res) {
   try {
-    const body = req.body || {};
-    let data = body.resource;
-    if (body.resource && body.resource.ciphertext && wxpay.isConfigured()) {
-      data = wxpay.decryptResource(body.resource);
+    // 未配置微信支付时不存在真实回调：一律拒绝，避免模拟模式下的支付状态被伪造。
+    if (!wxpay.isConfigured()) {
+      return res.status(403).json({ code: 'FAIL', message: 'pay notify disabled: wechat pay not configured' });
     }
+
+    // 先验签，再用报文；验签失败不得产生任何副作用。
+    const rawBody = req.rawBody ? req.rawBody.toString('utf8') : '';
+    const verdict = wxpay.verifyNotifySignature(req.headers, rawBody);
+    if (!verdict.ok) {
+      return res.status(401).json({ code: 'FAIL', message: 'signature verify failed: ' + verdict.reason });
+    }
+
+    const body = req.body || {};
+    if (!body.resource || !body.resource.ciphertext) {
+      return res.status(400).json({ code: 'FAIL', message: 'missing encrypted resource' });
+    }
+    const data = wxpay.decryptResource(body.resource);
     const outTradeNo = data && data.out_trade_no;
     if (!outTradeNo) return res.status(400).json({ code: 'FAIL', message: 'missing out_trade_no' });
+    if (data.trade_state && data.trade_state !== 'SUCCESS') {
+      return res.json({ code: 'SUCCESS', message: 'ignored non-success state: ' + data.trade_state });
+    }
+
     const [orders] = await db.query('SELECT * FROM orders WHERE order_no = ?', [outTradeNo]);
-    if (orders.length && orders[0].pay_status !== 'paid') {
+    if (!orders.length) return res.status(404).json({ code: 'FAIL', message: 'order not found' });
+    if (orders[0].pay_status !== 'paid') {
       await db.query("UPDATE orders SET status = 'paid', pay_status = 'paid', updated_at = NOW() WHERE id = ?", [orders[0].id]);
       await member.awardForOrder(orders[0].id);
     }

@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const fs = require('fs');
+const { X509Certificate } = require('crypto');
 
 const API_HOST = 'https://api.mch.weixin.qq.com';
 
@@ -97,4 +98,72 @@ function decryptResource(resource) {
   return JSON.parse(out.toString('utf8'));
 }
 
-module.exports = { isConfigured, createJsapiPrepay, code2session, decryptResource };
+// ---------------------------------------------------------------------------
+// 回调验签（Wechatpay-Signature）
+//
+// 微信支付 v3 回调用微信平台证书私钥对 "timestamp\nnonce\nbody\n" 做 RSA-SHA256 签名。
+// 必须用原始报文验签，且必须校验时间戳防止重放。
+// 平台证书从商户平台下载，或调 GET /v3/certificates 获取。
+// ---------------------------------------------------------------------------
+
+const MAX_SKEW_SECONDS = 300;
+
+let cachedPlatformKey = null;
+function platformPublicKey() {
+  if (cachedPlatformKey) return cachedPlatformKey;
+  const certPath = env('WXPAY_PLATFORM_CERT_PATH');
+  if (!certPath) return null;
+  const pem = fs.readFileSync(certPath, 'utf8');
+  cachedPlatformKey = pem.includes('BEGIN CERTIFICATE')
+    ? new X509Certificate(pem).publicKey
+    : pem;
+  return cachedPlatformKey;
+}
+
+/**
+ * 校验回调签名。
+ * @param {object} headers 请求头（小写键）
+ * @param {string} rawBody 原始报文字符串
+ * @returns {{ok: boolean, reason?: string, serial?: string}}
+ */
+function verifyNotifySignature(headers, rawBody) {
+  const timestamp = headers['wechatpay-timestamp'];
+  const nonce = headers['wechatpay-nonce'];
+  const signature = headers['wechatpay-signature'];
+  const serial = headers['wechatpay-serial'];
+
+  if (!timestamp || !nonce || !signature) {
+    return { ok: false, reason: '缺少 Wechatpay-* 签名头' };
+  }
+
+  const ts = Number(timestamp);
+  if (!Number.isFinite(ts) || Math.abs(Math.floor(Date.now() / 1000) - ts) > MAX_SKEW_SECONDS) {
+    return { ok: false, reason: '时间戳超出允许范围（可能为重放）' };
+  }
+
+  let key;
+  try {
+    key = platformPublicKey();
+  } catch (e) {
+    return { ok: false, reason: '平台证书读取失败: ' + e.message };
+  }
+  if (!key) {
+    return { ok: false, reason: '未配置 WXPAY_PLATFORM_CERT_PATH，无法验签' };
+  }
+
+  const message = timestamp + '\n' + nonce + '\n' + (rawBody || '') + '\n';
+  try {
+    const ok = crypto.createVerify('RSA-SHA256').update(message).verify(key, signature, 'base64');
+    return ok ? { ok: true, serial: serial } : { ok: false, reason: '签名不匹配' };
+  } catch (e) {
+    return { ok: false, reason: '验签异常: ' + e.message };
+  }
+}
+
+module.exports = {
+  isConfigured,
+  createJsapiPrepay,
+  code2session,
+  decryptResource,
+  verifyNotifySignature
+};

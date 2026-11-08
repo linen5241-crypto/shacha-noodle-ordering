@@ -6,7 +6,10 @@ const morgan = require('morgan');
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+// 保留原始报文：微信支付回调验签必须用原始字节，不能用重新序列化的 JSON
+app.use(express.json({
+  verify: (req, res, buf) => { req.rawBody = buf; }
+}));
 app.use(morgan('dev'));
 
 app.get('/health', (req, res) => {

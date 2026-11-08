@@ -61,6 +61,32 @@ async function awardForOrder(orderId) {
   }
 }
 
+/**
+ * 取消已支付订单时回收本单积分与消费额。
+ * 必须在调用方的事务里执行（使用同一个 conn），并由调用方 commit。
+ */
+async function revertForOrder(conn, order) {
+  const earned = Number(order.points_earned || 0);
+  if (!earned) return { reverted: 0, points: null };
+
+  const [users] = await conn.query('SELECT points, total_spent FROM users WHERE id = ? FOR UPDATE', [order.user_id]);
+  const before = users.length ? Number(users[0].points || 0) : 0;
+  const after = Math.max(0, before - earned);
+  const level = levelOf(after).level;
+  const spentBefore = users.length ? Number(users[0].total_spent || 0) : 0;
+  const spentAfter = Math.max(0, spentBefore - Number(order.total_amount || 0));
+
+  await conn.query('UPDATE users SET points = ?, level = ?, total_spent = ? WHERE id = ?', [after, level, spentAfter, order.user_id]);
+  await conn.query(
+    "INSERT INTO points_log (user_id, order_id, points, type, remark) VALUES (?, ?, ?, 'refund', ?)",
+    [order.user_id, order.id, -earned, '取消订单 ' + order.order_no]
+  );
+  // 标记已回收，防止重复取消/重复回调再次扣减
+  await conn.query('UPDATE orders SET points_earned = 0 WHERE id = ?', [order.id]);
+
+  return { reverted: earned, points: after, level };
+}
+
 async function summary(userId) {
   const [rows] = await db.query('SELECT points, level, total_spent FROM users WHERE id = ?', [userId]);
   if (!rows.length) return null;
@@ -85,4 +111,4 @@ async function pointsList(userId) {
   return rows.map((r) => ({ id: r.id, orderId: r.order_id, points: r.points, type: r.type, remark: r.remark, createdAt: r.created_at }));
 }
 
-module.exports = { LEVELS, levelOf, nextLevel, getUserLevel, awardForOrder, summary, pointsList };
+module.exports = { LEVELS, levelOf, nextLevel, getUserLevel, awardForOrder, revertForOrder, summary, pointsList };
