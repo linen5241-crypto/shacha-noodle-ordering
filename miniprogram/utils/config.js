@@ -7,6 +7,10 @@
 
 const LAN_IP = '192.168.31.157'; // 真机预览时填电脑局域网 IP，如 '192.168.31.157'
 
+// 临时公网地址（Cloudflare 隧道等）。填了就优先生效，用于「不在同一局域网」时测试。
+// 留空则按版本自动选择：正式版走 PROD_URL，其余走 LAN_IP / localhost。
+const API_OVERRIDE = 'https://frontier-normally-spice-fort.trycloudflare.com/api/v1';
+
 // 线上地址：域名备案通过后填这里，正式版自动启用
 const PROD_URL = 'https://api.lin11.top/api/v1';
 
@@ -20,6 +24,7 @@ function detectEnvVersion() {
 }
 
 function resolveBaseUrl() {
+  if (API_OVERRIDE) return API_OVERRIDE.replace(/\/+$/, '');
   const envVersion = detectEnvVersion();
   if (envVersion === 'release') return PROD_URL;
   if (LAN_IP) return 'http://' + LAN_IP + ':3000/api/v1';
