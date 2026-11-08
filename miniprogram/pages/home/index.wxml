@@ -1,0 +1,64 @@
+<view class="home-wrap">
+  <view class="search-bar">
+    <view class="search-box">
+      <text class="search-icon">🔍</text>
+      <input class="search-input" placeholder="搜索菜品" value="{{keyword}}" bindinput="onSearch" confirm-type="search" />
+    </view>
+  </view>
+  <view class="home">
+    <view class="cat-sidebar">
+      <scroll-view scroll-y class="cat-scroll">
+        <block wx:for="{{categories}}" wx:key="id">
+          <view class="cat-item {{activeCat===item.id?'active':''}}" data-id="{{item.id}}" bindtap="onCatTap">{{item.name}}</view>
+        </block>
+      </scroll-view>
+    </view>
+    <scroll-view scroll-y class="dish-list" scroll-with-animation>
+      <block wx:for="{{dishes}}" wx:key="id">
+        <view class="dish-card-item">
+          <image class="dish-img" src="{{item.image || '/images/placeholder.png'}}" mode="aspectFill"></image>
+          <view class="dish-info">
+            <text class="dish-name">{{item.name}}</text>
+            <text class="dish-desc muted">{{item.description}}</text>
+            <text wx:if="{{item.specs && item.specs.length}}" class="spec-hint muted">可选规格</text>
+            <view class="flex-between dish-bottom">
+              <text class="price">¥{{item.price}}</text>
+              <view class="add-btn" data-index="{{index}}" bindtap="onAddTap">+</view>
+            </view>
+          </view>
+        </view>
+      </block>
+      <view wx:if="{{loading}}" class="empty" style="padding-top:40rpx;">加载中...</view>
+      <view wx:if="{{!loading && dishes.length===0}}" class="empty">暂无菜品</view>
+      <view style="height:120rpx;"></view>
+    </scroll-view>
+  </view>
+</view>
+<view class="cart-bar" wx:if="{{cartCount>0}}">
+  <view class="cb-left" bindtap="onGoCart">
+    <view class="cb-badge">{{cartCount}}</view>
+    <text class="cb-total">¥{{cartTotal}}</text>
+  </view>
+  <view class="cb-btn" bindtap="onGoCart">去结算</view>
+</view>
+
+<view class="modal-mask" wx:if="{{showModal}}" bindtap="onModalCancel"></view>
+<view class="spec-modal" wx:if="{{showModal}}">
+  <view class="modal-title">{{currentDish.name}}</view>
+  <scroll-view scroll-y class="modal-body">
+    <block wx:for="{{currentDish.specs}}" wx:key="name" wx:for-item="spec">
+      <view class="spec-group">
+        <text class="spec-name">{{spec.name}}</text>
+        <view class="spec-opts">
+          <block wx:for="{{spec.options}}" wx:key="name" wx:for-item="opt">
+            <view class="spec-opt {{selectedSpecs[spec.name]===opt.name?'active':''}}" data-spec="{{spec.name}}" data-opt="{{opt.name}}" bindtap="onSpecTap">{{opt.name}}{{opt.priceDelta>0?'+¥'+opt.priceDelta:''}}{{opt.priceDelta<0?'-¥'+(-opt.priceDelta):''}}</view>
+          </block>
+        </view>
+      </view>
+    </block>
+  </scroll-view>
+  <view class="modal-footer">
+    <text class="modal-price">¥{{modalPrice}}</text>
+    <view class="modal-btn" bindtap="onModalConfirm">加入购物车</view>
+  </view>
+</view>

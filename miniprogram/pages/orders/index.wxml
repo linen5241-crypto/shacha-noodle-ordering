@@ -1,0 +1,37 @@
+<view class="orders-page">
+  <scroll-view scroll-x class="tabs">
+    <block wx:for="{{tabs}}" wx:key="key">
+      <view class="tab {{activeTab===item.key?'active':''}}" data-key="{{item.key}}" bindtap="onTabTap">{{item.label}}</view>
+    </block>
+  </scroll-view>
+  <view class="order-list">
+    <block wx:for="{{orders}}" wx:key="orderId">
+      <view class="card order-item" data-id="{{item.orderId}}" bindtap="onOrderTap">
+        <view class="flex-between">
+          <text class="order-no">{{item.orderNo}}</text>
+          <text class="status status-{{item.status}}">{{item.statusLabel || item.status}}</text>
+        </view>
+        <view class="flex-between muted" style="margin-top:12rpx;">
+          <text>{{item.createdAtText || item.createdAt}}</text>
+          <text>{{item.itemsCount}}件商品</text>
+        </view>
+        <view class="flex-between" style="margin-top:12rpx;">
+          <text>合计</text>
+          <text class="price">¥{{item.totalAmount}}</text>
+        </view>
+        <view wx:if="{{item.status==='pending'||item.status==='paid'}}" class="btn-cancel" catchtap="onCancelTap" data-id="{{item.orderId}}">取消订单</view>
+      </view>
+    </block>
+    <view wx:if="{{!orders.length}}" class="empty">暂无订单</view>
+  </view>
+</view>
+
+<view class="modal-mask" wx:if="{{showCancel}}" bindtap="onCancelClose"></view>
+<view class="confirm-modal" wx:if="{{showCancel}}">
+  <view class="confirm-title">取消订单</view>
+  <view class="confirm-body">确定要取消这笔订单吗？</view>
+  <view class="confirm-actions">
+    <view class="confirm-btn cancel" bindtap="onCancelClose">再想想</view>
+    <view class="confirm-btn ok" bindtap="onCancelConfirm">确定取消</view>
+  </view>
+</view>

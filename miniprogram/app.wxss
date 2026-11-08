@@ -1,0 +1,104 @@
+page {
+  background: #f7f7f7;
+  color: #333;
+  font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+}
+.container { padding: 20rpx; }
+/* 按钮 */
+.btn-primary {
+  background: #00A86B;
+  color: #fff;
+  border-radius: 44rpx;
+  text-align: center;
+  padding: 24rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.btn-primary:active { opacity: 0.85; }
+.btn-primary:disabled { background: #ccc; }
+.btn-danger {
+  background: #ff4d4f;
+  color: #fff;
+  border-radius: 44rpx;
+  text-align: center;
+  padding: 20rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  margin-top: 20rpx;
+}
+.btn-danger:active { opacity: 0.85; }
+/* 卡片 */
+.card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
+}
+/* 通用 */
+.price { color: #00A86B; font-weight: 600; }
+.muted { color: #999; font-size: 24rpx; }
+.flex-row { display: flex; flex-direction: row; align-items: center; }
+.flex-between { display: flex; flex-direction: row; justify-content: space-between; align-items: center; }
+.section-title { font-size: 30rpx; font-weight: 600; margin-bottom: 16rpx; color: #111; }
+.link { color: #00A86B; font-size: 26rpx; text-align: right; margin-top: 8rpx; }
+.empty { text-align: center; padding: 80rpx 0; color: #999; font-size: 30rpx; }
+/* 输入 */
+.input, .textarea {
+  border: 1rpx solid #e5e5e5;
+  border-radius: 12rpx;
+  padding: 16rpx;
+  font-size: 28rpx;
+  background: #fff;
+}
+.textarea { min-height: 140rpx; resize: none; }
+/* 状态徽章 */
+.status { font-size: 24rpx; padding: 4rpx 16rpx; border-radius: 24rpx; font-weight: 500; }
+.status-pending { color: #ff9800; border: 1rpx solid #ff9800; background: #fff3e0; }
+.status-paid { color: #1890ff; border: 1rpx solid #1890ff; background: #e6f7ff; }
+.status-preparing { color: #faad14; border: 1rpx solid #faad14; background: #fff7e6; }
+.status-ready { color: #52c41a; border: 1rpx solid #52c41a; background: #f6ffed; }
+.status-completed { color: #00A86B; border: 1rpx solid #00A86B; background: #f0fdf4; }
+/* 标签页 */
+.tabs { white-space: nowrap; padding: 0 20rpx; }
+.tab { padding: 16rpx 24rpx; font-size: 28rpx; color: #666; border-bottom: 2rpx solid transparent; margin-right: 8rpx; }
+.tab.active { color: #00A86B; border-bottom-color: #00A86B; font-weight: 600; }
+/* 头像 */
+.avatar { width: 120rpx; height: 120rpx; border-radius: 50%; background: #f0f0f0; }
+.user-card { display: flex; align-items: center; padding: 24rpx; }
+.user-info { flex: 1; margin-left: 24rpx; }
+.nickname { font-size: 32rpx; font-weight: 600; }
+/* 菜单项 */
+.menu { margin-top: 20rpx; }
+.menu-item { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 24rpx; border-bottom: 1rpx solid #f0f0f0; font-size: 28rpx; }
+/* 购物车控制 */
+.qty-ctrl { display: flex; align-items: center; gap: 10rpx; }
+.qty-btn { width: 56rpx; height: 56rpx; line-height: 56rpx; text-align: center; background: #f0f0f0; border-radius: 50%; font-size: 36rpx; }
+.qty-num { font-size: 30rpx; min-width: 44rpx; text-align: center; }
+.del { color: #ff4d4f; font-size: 34rpx; }
+/* 地址动作 */
+.addr-actions text { margin-left: 24rpx; color: #00A86B; font-size: 26rpx; }
+/* 取餐方式 */
+.type-row { display: flex; gap: 16rpx; margin-top: 12rpx; }
+.type-btn { flex: 1; text-align: center; padding: 16rpx; border: 1rpx solid #e5e5e5; border-radius: 12rpx; font-size: 26rpx; color: #666; }
+.type-btn.active { border-color: #00A86B; color: #00A86B; background: #f0fdf4; }
+/* 选择器显示值 */
+.picker-val { font-size: 26rpx; color: #666; }
+/* 加载与错误 */
+.loading, .error { text-align: center; padding: 60rpx 0; font-size: 28rpx; }
+.loading { color: #00A86B; }
+.error { color: #ff4d4f; }
+/* 规格弹窗 */
+.modal-mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10; }
+.spec-modal { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 24rpx 24rpx 0 0; z-index: 11; padding: 32rpx; max-height: 70vh; }
+.modal-title { font-size: 34rpx; font-weight: 600; margin-bottom: 20rpx; }
+.modal-body { max-height: 50vh; }
+.spec-group { margin-bottom: 24rpx; }
+.spec-name { font-size: 28rpx; font-weight: 600; color: #333; display: block; margin-bottom: 12rpx; }
+.spec-opts { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.spec-opt { padding: 12rpx 24rpx; border: 2rpx solid #ddd; border-radius: 32rpx; font-size: 26rpx; color: #666; }
+.spec-opt.active { border-color: #00A86B; color: #00A86B; background: #e8f7f0; }
+.modal-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 24rpx; padding-top: 20rpx; border-top: 2rpx solid #f0f0f0; }
+.modal-price { font-size: 36rpx; color: #00A86B; font-weight: 700; }
+.modal-btn { background: #00A86B; color: #fff; padding: 16rpx 40rpx; border-radius: 40rpx; font-size: 30rpx; font-weight: 600; }

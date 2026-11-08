@@ -1,0 +1,19 @@
+<view class="points-page">
+  <view class="points-head">
+    <text class="points-num">{{points}}</text>
+    <text class="points-label">当前积分</text>
+    <text class="points-level">{{levelName}}</text>
+  </view>
+  <view class="list">
+    <block wx:for="{{list}}" wx:key="id">
+      <view class="card log-item">
+        <view class="flex-between">
+          <text class="log-remark">{{item.remark || '积分变动'}}</text>
+          <text class="log-points">+{{item.points}}</text>
+        </view>
+        <text class="muted">{{item.createdAtText}}</text>
+      </view>
+    </block>
+    <view wx:if="{{!list.length}}" class="empty">暂无积分记录</view>
+  </view>
+</view>

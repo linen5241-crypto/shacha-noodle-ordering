@@ -1,0 +1,43 @@
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+app.use(morgan('dev'));
+
+app.get('/health', (req, res) => {
+  res.json({ code: 0, data: { status: 'ok' }, message: 'ok' });
+});
+
+const v1 = express.Router();
+v1.use('/auth', require('./routes/auth'));
+v1.use('/store', require('./routes/store'));
+v1.use('/categories', require('./routes/categories'));
+v1.use('/dishes', require('./routes/dishes'));
+v1.use('/addresses', require('./routes/addresses'));
+v1.use('/orders', require('./routes/orders'));
+v1.use('/member', require('./routes/member'));
+v1.post('/pay/notify', require('./controllers/orderController').notify);
+v1.use('/admin', require('./routes/admin'));
+v1.get('/health', (req, res) => res.json({ code: 0, data: { status: 'ok' }, message: 'ok' }));
+
+app.use('/api/v1', v1);
+
+app.use((req, res) => {
+  res.status(404).json({ code: 404, message: 'Not found' });
+});
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  const status = err.status || 500;
+  res.status(status).json({ code: status, message: err.message || 'Internal Server Error' });
+});
+
+const port = Number(process.env.PORT || 3000);
+app.listen(port, () => {
+  console.log(`food-order-server listening on port ${port}`);
+});

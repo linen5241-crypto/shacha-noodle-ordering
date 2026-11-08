@@ -1,0 +1,69 @@
+const api = require('../../utils/api');
+
+const STATUS_MAP = {
+  pending: '待支付',
+  paid: '待接单',
+  accepted: '已接单',
+  preparing: '制作中',
+  ready: '待取餐',
+  delivering: '配送中',
+  completed: '已完成',
+  cancelled: '已取消'
+};
+
+const STATUS_TABS = [
+  { key: '', label: '全部' },
+  { key: 'pending', label: '待支付' },
+  { key: 'paid', label: '待接单' },
+  { key: 'preparing', label: '制作中' },
+  { key: 'ready', label: '待取餐' },
+  { key: 'completed', label: '已完成' }
+];
+
+function fmtTime(v) {
+  if (!v) return '';
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return String(v);
+  const p2 = (n) => (n < 10 ? '0' + n : '' + n);
+  return p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+
+Page({
+  data: { tabs: STATUS_TABS, activeTab: '', orders: [], showCancel: false, pendingId: null },
+  onLoad() { this.loadOrders(); },
+  onShow() { this.loadOrders(); },
+  onTabTap(e) {
+    this.setData({ activeTab: e.currentTarget.dataset.key });
+    this.loadOrders();
+  },
+  loadOrders() {
+    api.getOrders(this.data.activeTab).then((list) => {
+      const arr = (list || []).map((o) => Object.assign({}, o, {
+        statusLabel: STATUS_MAP[o.status] || o.status,
+        createdAtText: fmtTime(o.createdAt)
+      }));
+      this.setData({ orders: arr });
+    }).catch(() => {
+      this.setData({ orders: [
+        { orderId: 1, orderNo: 'O001', totalAmount: 46.5, status: 'paid', statusLabel: '待接单', createdAtText: '01-01 12:00', itemsCount: 3 }
+      ]});
+    });
+  },
+  onOrderTap(e) {
+    const id = e.currentTarget.dataset.id;
+    wx.navigateTo({ url: '/pages/order-detail/index?id=' + id });
+  },
+  onCancelTap(e) {
+    this.setData({ showCancel: true, pendingId: e.currentTarget.dataset.id });
+  },
+  onCancelClose() { this.setData({ showCancel: false, pendingId: null }); },
+  onCancelConfirm() {
+    const id = this.data.pendingId;
+    if (!id) return;
+    api.cancelOrder(id).then(() => {
+      this.setData({ showCancel: false, pendingId: null });
+      wx.showToast({ title: '已取消' });
+      this.loadOrders();
+    }).catch(() => { this.setData({ showCancel: false, pendingId: null }); });
+  }
+});

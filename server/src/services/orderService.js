@@ -1,0 +1,133 @@
+const db = require('../config/db');
+const member = require('./memberService');
+const merchantNotify = require('./merchantNotify');
+
+function parseSpecs(value) {
+  if (value == null) return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try { return JSON.parse(value); } catch (e) { return []; }
+  }
+  return [];
+}
+
+function specPriceDelta(specs, spec) {
+  if (!spec || typeof spec !== 'string') return 0;
+  const tokens = spec.split(/[;,]/).map((t) => t.trim()).filter(Boolean);
+  let total = 0;
+  for (const group of specs) {
+    if (!group || !Array.isArray(group.options)) continue;
+    for (const option of group.options) {
+      const label = group.name ? group.name + ':' + option.name : option.name;
+      if (tokens.indexOf(label) >= 0 || spec === option.name || spec === label) {
+        total += Number(option.priceDelta || 0);
+      }
+    }
+  }
+  return total;
+}
+
+function round2(n) { return Math.round(n * 100) / 100; }
+
+async function createOrder(userId, payload) {
+  const { items, fulfillmentType, addressId, pickupTime, remark, phone } = payload || {};
+  if (!Array.isArray(items) || !items.length) {
+    throw Object.assign(new Error('items are required'), { status: 400 });
+  }
+  if (!['delivery', 'pickup'].includes(fulfillmentType)) {
+    throw Object.assign(new Error('invalid fulfillmentType'), { status: 400 });
+  }
+  if (!phone) {
+    throw Object.assign(new Error('phone is required'), { status: 400 });
+  }
+
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    const [storeRows] = await conn.query('SELECT * FROM store LIMIT 1');
+    if (!storeRows.length) throw Object.assign(new Error('Store not found'), { status: 404 });
+    const store = storeRows[0];
+    const deliveryFee = fulfillmentType === 'delivery' ? Number(store.delivery_fee) : 0;
+
+    let addressText = null;
+    if (fulfillmentType === 'delivery') {
+      if (!addressId) throw Object.assign(new Error('address is required for delivery'), { status: 400 });
+      const [addrRows] = await conn.query('SELECT * FROM addresses WHERE id = ? AND user_id = ?', [addressId, userId]);
+      if (!addrRows.length) throw Object.assign(new Error('Address not found'), { status: 404 });
+      const a = addrRows[0];
+      addressText = a.name + ' ' + a.phone + ' ' + a.address + (a.detail ? ' ' + a.detail : '');
+    }
+
+    let total = 0;
+    const normalized = [];
+    for (const item of items) {
+      const qty = Number(item.qty || 0);
+      if (!item.dishId || qty <= 0) {
+        throw Object.assign(new Error('invalid item'), { status: 400 });
+      }
+      const [dishRows] = await conn.query('SELECT * FROM dishes WHERE id = ? FOR UPDATE', [item.dishId]);
+      if (!dishRows.length) throw Object.assign(new Error('Dish not found'), { status: 404 });
+      const dish = dishRows[0];
+      if (dish.status !== 'on') throw Object.assign(new Error('Dish unavailable'), { status: 400 });
+      if (dish.stock < qty) throw Object.assign(new Error('Insufficient stock'), { status: 400 });
+
+      const specs = parseSpecs(dish.specs);
+      const price = Number(dish.price) + specPriceDelta(specs, item.spec);
+      total += price * qty;
+      normalized.push({ dish, spec: item.spec || null, qty, remark: item.remark || null, price });
+    }
+
+    const memberInfo = await member.getUserLevel(conn, userId);
+    const discountAmount = round2(total * (1 - memberInfo.discount));
+    const payable = round2(total - discountAmount + deliveryFee);
+
+    const orderNo = 'ORD' + Date.now() + Math.floor(Math.random() * 1000);
+    const [orderResult] = await conn.query(
+      "INSERT INTO orders (order_no, user_id, fulfillment_type, address_id, address_text, pickup_time, phone, remark, total_amount, delivery_fee, discount_amount, points_earned, status, pay_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', 'unpaid')",
+      [orderNo, userId, fulfillmentType, addressId || null, addressText, pickupTime || null, phone, remark || null, payable, deliveryFee, discountAmount]
+    );
+    const orderId = orderResult.insertId;
+
+    for (const item of normalized) {
+      await conn.query(
+        'INSERT INTO order_items (order_id, dish_id, dish_name, spec, price, qty, remark) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [orderId, item.dish.id, item.dish.name, item.spec, item.price, item.qty, item.remark]
+      );
+      await conn.query(
+        'UPDATE dishes SET stock = stock - ?, sales = sales + ? WHERE id = ?',
+        [item.qty, item.qty, item.dish.id]
+      );
+    }
+
+    await conn.commit();
+
+    merchantNotify.notifyNewOrder({
+      orderNo: orderNo,
+      totalAmount: payable,
+      deliveryFee: deliveryFee,
+      fulfillmentType: fulfillmentType,
+      phone: phone,
+      addressText: addressText,
+      remark: remark,
+      items: normalized.map((i) => i.dish.name + ' x' + i.qty + (i.spec ? ' (' + i.spec + ')' : '')).join('; ')
+    }).catch(() => {});
+
+    return {
+      orderId: orderId,
+      orderNo: orderNo,
+      totalAmount: payable,
+      deliveryFee: deliveryFee,
+      discountAmount: discountAmount,
+      memberLevel: memberInfo.level,
+      status: 'pending'
+    };
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
+module.exports = { createOrder };

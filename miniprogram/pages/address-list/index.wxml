@@ -1,0 +1,27 @@
+<view class="addr-page">
+  <block wx:if="{{list.length}}">
+    <block wx:for="{{list}}" wx:key="id">
+      <view class="card addr-item">
+        <view class="addr-top">
+          <text class="addr-name">{{item.name}}</text>
+          <text class="addr-phone">{{item.phone}}</text>
+          <text class="tag" wx:if="{{item.isDefault}}">默认</text>
+        </view>
+        <view class="addr-text muted">{{item.address}} {{item.detail}}</view>
+        <view class="addr-actions">
+          <text wx:if="{{!item.isDefault}}" data-id="{{item.id}}" bindtap="onSetDefault">设为默认</text>
+          <text data-id="{{item.id}}" bindtap="onEdit">编辑</text>
+          <text data-id="{{item.id}}" bindtap="onDelete">删除</text>
+        </view>
+      </view>
+    </block>
+  </block>
+  <view wx:else class="empty-addr">
+    <text class="empty-emoji">📍</text>
+    <text class="muted">还没有收货地址</text>
+  </view>
+  <view style="height:160rpx;"></view>
+</view>
+<view class="addr-footer">
+  <view class="btn-primary" bindtap="onAdd">+ 新增地址</view>
+</view>

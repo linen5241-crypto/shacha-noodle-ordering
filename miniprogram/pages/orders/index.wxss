@@ -1,0 +1,16 @@
+.order-no { font-size: 28rpx; font-weight: 600; }
+.btn-cancel {
+  margin-top: 16rpx; text-align: center; padding: 14rpx 0;
+  color: #ff4d4f; border: 2rpx solid #ffd6d6; border-radius: 32rpx; font-size: 26rpx;
+}
+.modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 30; }
+.confirm-modal {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 560rpx; background: #fff; border-radius: 24rpx; z-index: 31; overflow: hidden;
+}
+.confirm-title { text-align: center; font-size: 32rpx; font-weight: 600; padding: 36rpx 0 8rpx; }
+.confirm-body { text-align: center; color: #666; font-size: 28rpx; padding: 8rpx 0 36rpx; }
+.confirm-actions { display: flex; border-top: 1rpx solid #f0f0f0; }
+.confirm-btn { flex: 1; text-align: center; padding: 28rpx 0; font-size: 30rpx; }
+.confirm-btn.cancel { color: #666; border-right: 1rpx solid #f0f0f0; }
+.confirm-btn.ok { color: #ff4d4f; font-weight: 600; }

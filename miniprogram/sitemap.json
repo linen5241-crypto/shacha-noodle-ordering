@@ -1,0 +1,9 @@
+{
+  "desc": "food ordering",
+  "rules": [
+    {
+      "action": "allow",
+      "page": "*"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+.dish-card { display:flex; background:#fff; border-radius:16rpx; overflow:hidden; margin-bottom:20rpx; box-shadow:0 2rpx 12rpx rgba(0,0,0,0.04); }
+.dish-img { width:180rpx; height:180rpx; flex-shrink:0; background:#f0f0f0; }
+.dish-info { flex:1; padding:20rpx; display:flex; flex-direction:column; justify-content:space-between; }
+.dish-name { font-size:30rpx; font-weight:600; }
+.dish-desc { margin-top:6rpx; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.spec-hint { font-size:22rpx; margin-top:8rpx; }
+.dish-bottom { margin-top:12rpx; }
+.add-btn { width:56rpx; height:56rpx; line-height:56rpx; text-align:center; background:#00A86B; color:#fff; border-radius:50%; font-size:40rpx; }
+

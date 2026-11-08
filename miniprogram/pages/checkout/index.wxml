@@ -1,0 +1,66 @@
+<view class="checkout">
+  <view class="card">
+    <view class="section-title">取餐方式</view>
+    <view class="type-row">
+      <view class="type-btn {{fulfillmentType==='delivery'?'active':''}}" data-type="delivery" bindtap="onTypeChange">
+        <text class="type-emoji">🛵</text><text>外卖配送</text>
+      </view>
+      <view class="type-btn {{fulfillmentType==='pickup'?'active':''}}" data-type="pickup" bindtap="onTypeChange">
+        <text class="type-emoji">🏪</text><text>到店自取</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{fulfillmentType==='delivery'}}">
+    <view class="section-title">收货地址</view>
+    <block wx:if="{{addresses.length}}">
+      <picker mode="selector" range="{{addressLabels}}" value="{{addressIndex}}" bindchange="onAddrChange">
+        <view class="addr-selected">
+          <view class="addr-line1">
+            <text class="addr-name">{{selectedAddress.name}}</text>
+            <text class="muted">{{selectedAddress.phone}}</text>
+          </view>
+          <view class="muted addr-detail">{{selectedAddress.address}} {{selectedAddress.detail}}</view>
+          <text class="addr-arrow">›</text>
+        </view>
+      </picker>
+      <view class="link" bindtap="goAddr">管理 / 新增地址</view>
+    </block>
+    <view wx:else class="empty-addr">
+      <text class="muted">还没有收货地址</text>
+      <view class="btn-small" bindtap="goAddr">去添加</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">联系电话</view>
+    <input class="input" type="number" value="{{phone}}" bindinput="onPhoneInput" placeholder="请输入手机号" />
+  </view>
+
+  <view class="card">
+    <view class="section-title">备注</view>
+    <textarea class="textarea" value="{{remark}}" bindinput="onRemarkInput" placeholder="口味偏好、辣度等" />
+  </view>
+
+  <view class="card fee-card">
+    <view class="flex-between fee-row"><text>商品金额</text><text>¥{{goodsTotal}}</text></view>
+    <view class="flex-between fee-row" wx:if="{{memberDiscount<1}}">
+      <text>会员优惠（{{memberLevelName}}{{memberDiscountText}}）</text>
+      <text class="discount">-¥{{discountEstimate}}</text>
+    </view>
+    <view class="flex-between fee-row" wx:if="{{fulfillmentType==='delivery'}}">
+      <text>配送费</text><text>¥{{deliveryFeeText}}</text>
+    </view>
+    <view class="flex-between fee-row total"><text>合计</text><text class="price">¥{{payable}}</text></view>
+  </view>
+
+  <view style="height:150rpx;"></view>
+</view>
+
+<view class="submit-bar">
+  <view class="submit-left">
+    <text class="muted">合计</text>
+    <text class="price submit-total">¥{{payable}}</text>
+  </view>
+  <view class="submit-btn" bindtap="onSubmit">提交订单</view>
+</view>

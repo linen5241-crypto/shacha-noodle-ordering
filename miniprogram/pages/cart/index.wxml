@@ -1,0 +1,40 @@
+<view class="cart-page">
+  <block wx:if="{{items.length}}">
+    <view class="cart-header flex-between">
+      <text class="muted">共 {{items.length}} 种商品</text>
+      <text class="clear-btn" bindtap="onClear">清空购物车</text>
+    </view>
+    <view class="card item" wx:for="{{items}}" wx:key="key">
+      <image class="item-img" src="{{item.image || '/images/placeholder.png'}}" mode="aspectFill"></image>
+      <view class="item-info">
+        <view class="item-top">
+          <text class="item-name">{{item.name}}</text>
+          <text class="item-del" data-key="{{item.key}}" bindtap="onRemove">×</text>
+        </view>
+        <text class="muted item-spec" wx:if="{{item.spec}}">{{item.spec}}</text>
+        <view class="flex-between item-bottom">
+          <text class="price item-price">¥{{item.priceText}}</text>
+          <view class="qty-ctrl">
+            <view class="qty-btn" data-key="{{item.key}}" bindtap="onDec">−</view>
+            <text class="qty-num">{{item.qty}}</text>
+            <view class="qty-btn plus" data-key="{{item.key}}" bindtap="onInc">+</view>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view style="height:160rpx;"></view>
+  </block>
+  <view wx:else class="empty-cart">
+    <text class="empty-emoji">🛒</text>
+    <text class="empty-txt">购物车还是空的</text>
+    <view class="btn-primary empty-btn" bindtap="onGoHome">去点单</view>
+  </view>
+</view>
+
+<view class="cart-footer" wx:if="{{items.length}}">
+  <view class="footer-left">
+    <text class="muted">合计</text>
+    <text class="price footer-total">¥{{total}}</text>
+  </view>
+  <view class="footer-btn" bindtap="onCheckout">去结算</view>
+</view>

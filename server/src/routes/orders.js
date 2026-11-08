@@ -1,0 +1,11 @@
+const express = require('express');
+const router = express.Router();
+const { verifyUser } = require('../middleware/auth');
+const c = require('../controllers/orderController');
+router.use(verifyUser);
+router.post('/', c.create);
+router.get('/', c.list);
+router.get('/:id', c.detail);
+router.post('/:id/cancel', c.cancel);
+router.post('/:id/pay', c.pay);
+module.exports = router;

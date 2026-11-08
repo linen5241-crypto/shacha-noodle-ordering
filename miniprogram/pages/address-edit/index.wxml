@@ -1,0 +1,25 @@
+<view class="edit-page">
+  <view class="card form-card">
+    <view class="field">
+      <text class="field-label">收货人</text>
+      <input class="field-input" data-field="name" value="{{name}}" bindinput="onInput" placeholder="请输入姓名" />
+    </view>
+    <view class="field">
+      <text class="field-label">手机号</text>
+      <input class="field-input" data-field="phone" value="{{phone}}" bindinput="onInput" type="number" placeholder="请输入手机号" />
+    </view>
+    <view class="field">
+      <text class="field-label">街道地址</text>
+      <input class="field-input" data-field="address" value="{{address}}" bindinput="onInput" placeholder="省市区街道" />
+    </view>
+    <view class="field">
+      <text class="field-label">门牌号</text>
+      <input class="field-input" data-field="detail" value="{{detail}}" bindinput="onInput" placeholder="楼栋 / 单元 / 门牌" />
+    </view>
+    <view class="field last">
+      <text class="field-label">设为默认</text>
+      <switch checked="{{isDefault}}" bindchange="onDefaultChange" color="#00A86B" />
+    </view>
+  </view>
+  <view class="save-bar"><view class="btn-primary" bindtap="onSave">保存地址</view></view>
+</view>

@@ -1,0 +1,5 @@
+.cart-bar { position:fixed; left:20rpx; right:20rpx; bottom:20rpx; background:#333; color:#fff; border-radius:60rpx; display:flex; align-items:center; justify-content:space-between; padding:16rpx 24rpx; box-shadow:0 4rpx 20rpx rgba(0,0,0,0.3); z-index:99; }
+.cb-left { display:flex; align-items:center; }
+.cb-badge { background:#00A86B; width:48rpx; height:48rpx; border-radius:50%; text-align:center; line-height:48rpx; margin-right:16rpx; }
+.cb-total { font-size:32rpx; font-weight:600; }
+.cb-btn { background:#00A86B; padding:12rpx 32rpx; border-radius:40rpx; }

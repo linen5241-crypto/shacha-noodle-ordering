@@ -1,0 +1,60 @@
+<view class="detail-page" wx:if="{{order}}">
+  <view class="card head-card">
+    <view class="flex-between">
+      <text class="order-no">{{order.orderNo}}</text>
+      <text class="status status-{{order.status}}">{{order.statusLabel}}</text>
+    </view>
+    <text class="muted">{{order.createdAtText}}</text>
+  </view>
+
+  <view class="card">
+    <view class="section-title">商品明细</view>
+    <view class="item-row flex-between" wx:for="{{order.items}}" wx:key="index">
+      <view class="item-left">
+        <text class="item-name">{{item.dishName || item.name}}</text>
+        <text class="muted spec" wx:if="{{item.spec}}">{{item.spec}}</text>
+      </view>
+      <view class="item-right">
+        <text class="muted">x{{item.qty}}</text>
+        <text class="item-price">¥{{item.priceText || item.price}}</text>
+      </view>
+    </view>
+    <view class="fee-row flex-between"><text>商品金额</text><text>¥{{subtotal}}</text></view>
+    <view class="fee-row flex-between" wx:if="{{order.discountAmount>0}}">
+      <text>会员优惠</text><text class="discount">-¥{{order.discountText}}</text>
+    </view>
+    <view class="fee-row flex-between"><text>配送费</text><text>¥{{order.deliveryFeeText}}</text></view>
+    <view class="fee-row flex-between total"><text>合计</text><text class="price">¥{{order.totalAmountText}}</text></view>
+  </view>
+
+  <view class="card" wx:if="{{order.pointsEarned>0}}">
+    <view class="flex-between">
+      <text class="section-title" style="margin:0;">本单积分</text>
+      <text class="points">+{{order.pointsEarned}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">配送信息</view>
+    <view class="info-row"><text class="info-label">方式</text><text>{{order.fulfillmentText}}</text></view>
+    <view class="info-row" wx:if="{{order.addressText}}"><text class="info-label">地址</text><text class="info-value">{{order.addressText}}</text></view>
+    <view class="info-row"><text class="info-label">电话</text><text>{{order.phone}}</text></view>
+    <view class="info-row" wx:if="{{order.remark}}"><text class="info-label">备注</text><text class="info-value">{{order.remark}}</text></view>
+  </view>
+
+  <view class="actions">
+    <view wx:if="{{order.status==='pending'}}" class="btn-primary" bindtap="onPay">立即支付</view>
+    <view wx:if="{{order.status==='pending'||order.status==='paid'}}" class="btn-danger" bindtap="onCancelTap">取消订单</view>
+  </view>
+  <view style="height:40rpx;"></view>
+</view>
+
+<view class="modal-mask" wx:if="{{showCancel}}" bindtap="onCancelClose"></view>
+<view class="confirm-modal" wx:if="{{showCancel}}">
+  <view class="confirm-title">取消订单</view>
+  <view class="confirm-body">确定要取消这笔订单吗？</view>
+  <view class="confirm-actions">
+    <view class="confirm-btn cancel" bindtap="onCancelClose">再想想</view>
+    <view class="confirm-btn ok" bindtap="onCancelConfirm">确定取消</view>
+  </view>
+</view>

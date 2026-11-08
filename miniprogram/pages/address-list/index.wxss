@@ -1,0 +1,15 @@
+.addr-page { padding: 20rpx; min-height: 100vh; background: #f5f6f7; box-sizing: border-box; }
+.addr-item { border-radius: 20rpx; }
+.addr-top { display: flex; align-items: center; gap: 16rpx; }
+.addr-name { font-size: 30rpx; font-weight: 600; }
+.addr-phone { color: #666; font-size: 26rpx; }
+.tag { background: #00A86B; color: #fff; padding: 4rpx 12rpx; border-radius: 8rpx; font-size: 22rpx; margin-left: auto; }
+.addr-text { margin-top: 12rpx; line-height: 1.5; }
+.addr-actions { display: flex; justify-content: flex-end; gap: 32rpx; margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #f4f4f4; color: #00A86B; font-size: 26rpx; }
+.empty-addr { display: flex; flex-direction: column; align-items: center; padding-top: 180rpx; }
+.empty-emoji { font-size: 100rpx; margin-bottom: 20rpx; }
+.addr-footer {
+  position: fixed; left: 0; right: 0; bottom: 0; background: #fff;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 20rpx rgba(0,0,0,.06);
+}

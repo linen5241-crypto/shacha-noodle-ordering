@@ -1,0 +1,12 @@
+.points-page { padding: 20rpx; }
+.points-head {
+  background: linear-gradient(135deg, #00A86B 0%, #007a4d 100%);
+  border-radius: 24rpx; padding: 40rpx; color: #fff; text-align: center; margin-bottom: 20rpx;
+}
+.points-num { display: block; font-size: 72rpx; font-weight: 700; }
+.points-label { font-size: 24rpx; opacity: .85; }
+.points-level { display: block; margin-top: 12rpx; font-size: 24rpx; opacity: .9; }
+.log-item { padding: 24rpx; }
+.log-remark { font-size: 28rpx; }
+.log-points { color: #00A86B; font-weight: 700; }
+.empty { text-align: center; padding: 100rpx 0; color: #999; }

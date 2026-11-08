@@ -1,0 +1,12 @@
+<view class="dish-card">
+  <image class="dish-img" src="{{dish.image || '/images/placeholder.png'}}" mode="aspectFill"></image>
+  <view class="dish-info">
+    <text class="dish-name">{{dish.name}}</text>
+    <text class="dish-desc muted">{{dish.description}}</text>
+    <view wx:if="{{dish.specs && dish.specs.length}}" class="spec-hint muted">可选规格</view>
+    <view class="flex-between dish-bottom">
+      <text class="price">¥{{dish.price}}</text>
+      <view class="add-btn" bindtap="onAdd">+</view>
+    </view>
+  </view>
+</view>
