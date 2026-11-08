@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "db:init": "node scripts/initDb.js"
+    "db:init": "node scripts/initDb.js",
+    "db:migrate": "node scripts/migrate.js",
+    "e2e": "node scripts/e2e-api.js",
+    "test": "node scripts/test-notify-signature.js && node scripts/e2e-api.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
