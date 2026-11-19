@@ -299,7 +299,15 @@ cd "${APP_DIR}/server"
 npm ci --omit=dev --no-audit --no-fund 2>/dev/null || npm install --omit=dev --no-audit --no-fund
 
 log "8/15 建表 + 种子 + 迁移"
-node scripts/initDb.js || warn "initDb 失败（可能已初始化过，继续）"
+# 只有「全新库」才灌种子。菜品/价格/图片是可运营数据，db:init 的 seed 用
+# ON DUPLICATE KEY UPDATE 覆盖 id 1-8 的字段，每次部署都跑会把商家改过的菜打回原样。
+TABLE_CNT="$(mysql --protocol=socket -uroot -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='${DB_NAME}' AND table_name='admins'" 2>/dev/null || echo 0)"
+if [ "${TABLE_CNT:-0}" != "1" ]; then
+  log "检测到全新数据库：建表 + 灌种子数据"
+  node scripts/initDb.js || warn "initDb 失败，继续（已存在的库不影响）"
+else
+  echo "数据库已初始化 → 跳过 initDb（保留现网菜品、价格、图片）"
+fi
 node scripts/migrate.js
 # 想要一次就把后台密码设成自己的，部署时带上 ADMIN_PASSWORD=...
 if [ -n "${ADMIN_PASSWORD:-}" ]; then
