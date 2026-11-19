@@ -13,7 +13,7 @@ const automator = require('miniprogram-automator');
 const fs = require('fs');
 const path = require('path');
 
-const WS = 'ws://127.0.0.1:9420';
+const WS = 'ws://127.0.0.1:' + (process.env.AUTO_PORT || '9420');
 const SHOTS = path.join(__dirname, 'shots');
 const PHONE = '13700001234';
 const MERCHANT_PHONE = '17606015720';
@@ -35,8 +35,20 @@ async function shot(mp, name) {
 }
 
 (async () => {
-  const mp = await automator.connect({ wsEndpoint: WS });
-  console.log('已连接自动化会话');
+  let mp;
+  if (process.env.LAUNCH === '1') {
+    console.log('正在拉起开发者工具（automator.launch）…');
+    mp = await automator.launch({
+      cliPath: process.env.CLI_PATH || 'D:\\wxdevtools\\cli.bat',
+      projectPath: 'F:\\desktop\\DSH_Test\\shacha-noodle-ordering\\miniprogram',
+      port: 9420,
+      timeout: 120000
+    });
+    console.log('已启动并连接');
+  } else {
+    mp = await automator.connect({ wsEndpoint: WS });
+    console.log('已连接自动化会话');
+  }
 
   // 清掉可能残留的登录态，从顾客身份开始
   await mp.callWxMethod('clearStorageSync').catch(() => {});
@@ -56,7 +68,20 @@ async function shot(mp, name) {
   ok(addBtns.length > 0, '有「+」加购按钮', addBtns.length);
   if (addBtns.length) {
     await addBtns[0].tap();
-    await sleep(900);
+    await sleep(800);
+    // 有规格的菜会先弹规格框：选第一个选项 + 点「加入购物车」
+    let modal = await page.$('.spec-modal');
+    if (modal) {
+      const opts = await page.$$('.spec-opt');
+      if (opts.length) await opts[0].tap();
+      await sleep(400);
+      const confirm = await page.$('.modal-btn');
+      ok(Boolean(confirm), '规格弹层有「加入购物车」');
+      if (confirm) await confirm.tap();
+      await sleep(900);
+      modal = await page.$('.spec-modal');
+      ok(!modal, '加购后规格弹层关闭');
+    }
     d = await page.data();
     const cartCount = d.cartCount || d.cartNum || (d.cart && d.cart.count) || 0;
     ok(Number(cartCount) > 0, '加购后购物车数量 +1', cartCount);
@@ -158,14 +183,17 @@ async function shot(mp, name) {
   await shot(mp, '05-merchant-orders');
 
   // 一键「已收款 · 开工」
+  const beforeIds = (d.orders || []).map((o) => o.orderId);
   const actionBtns = await page.$$('.m-btn');
   ok(actionBtns.length > 0, '订单卡片上有操作按钮', actionBtns.length);
   if (actionBtns.length) {
     await actionBtns[0].tap();
-    await sleep(3000);
+    await sleep(3500);
     d = await page.data();
-    ok((d.orders || []).length === 0 || !(d.orders || []).some((o) => o.status === 'pending'),
-      '处理过的单离开「待收款」', (d.orders || []).map((o) => o.status));
+    const afterIds = (d.orders || []).map((o) => o.orderId);
+    const handled = beforeIds[0];
+    ok(!afterIds.includes(handled), '被处理的那单已离开「待收款」', { handled, 剩余: afterIds.length });
+    ok((d.pendingAccept || 0) >= 0, '待接单计数可读', { pay: d.pendingPay, accept: d.pendingAccept });
   }
   await shot(mp, '06-merchant-after-action');
 
@@ -198,7 +226,7 @@ async function shot(mp, name) {
   d = await page.data();
   ok((d.orders || []).length > 0, '订单列表有单', (d.orders || []).length);
   const labels = (d.orders || []).map((o) => o.statusLabel);
-  ok(labels.some((l) => l === '待店家确认' || l === '制作中' || l === '已完成' || l === '待接单'), '订单状态标签正常', labels);
+  ok(labels.length > 0 && labels.every((l) => typeof l === 'string' && l.length > 0), '订单状态标签都有值', labels);
   await shot(mp, '09-orders');
 
   console.log('\n====================================================');

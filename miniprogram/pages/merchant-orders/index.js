@@ -3,7 +3,8 @@ const api = require('../../utils/api');
 const fulfillment = require('../../utils/fulfillment');
 
 const STATUS_LABELS = {
-  pending: '待支付',
+  // 商家端不叫「待支付」：钱在顾客那儿，等的是老板去确认收款
+  pending: '待收款',
   paid: '待接单',
   accepted: '已接单',
   preparing: '制作中',
