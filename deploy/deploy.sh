@@ -326,7 +326,12 @@ PROXY
 
 cat > /etc/nginx/conf.d/shacha-ratelimit.conf <<'LIMIT'
 # 登录 / 验证码接口限流（conf.d 属于 http 上下文）
-limit_req_zone $binary_remote_addr zone=shacha_auth:10m rate=20r/m;
+# 分两档：
+#   shacha_login —— 小程序每次启动都会 wx-login，店内一堆顾客共用同一条出口 IP，
+#                   太紧会把正常顾客挡在门外（实测 20r/m 时 30 连击里 22 个 429）
+#   shacha_code  —— 商家验证码是爆破入口，保持严格
+limit_req_zone $binary_remote_addr zone=shacha_login:10m rate=60r/m;
+limit_req_zone $binary_remote_addr zone=shacha_code:10m rate=5r/m;
 limit_req_status 429;
 LIMIT
 
@@ -367,12 +372,14 @@ server {
         try_files \$uri =404;
     }
 
-    # 登录相关：单 IP 20 次/分，突发 5
-    location = /api/v1/auth/wx-login        { limit_req zone=shacha_auth burst=5 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
-    location = /api/v1/auth/bind-phone      { limit_req zone=shacha_auth burst=5 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
-    location = /api/v1/merchant/send-code   { limit_req zone=shacha_auth burst=5 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
-    location = /api/v1/merchant/login       { limit_req zone=shacha_auth burst=5 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
-    location = /api/v1/merchant/auto-login  { limit_req zone=shacha_auth burst=5 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
+    # 登录相关：小程序启动即 wx-login，给足余量；验证码接口严格限
+    location = /api/v1/auth/wx-login        { limit_req zone=shacha_login burst=20 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
+    location = /api/v1/auth/bind-phone      { limit_req zone=shacha_login burst=20 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
+    location = /api/v1/merchant/auto-login  { limit_req zone=shacha_login burst=20 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
+    location = /api/v1/merchant/send-code   { limit_req zone=shacha_code  burst=2  nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
+    location = /api/v1/merchant/login       { limit_req zone=shacha_code  burst=5  nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
+    # 网页后台登录（默认账号 admin，是爆破重点）
+    location = /api/v1/admin/login          { limit_req zone=shacha_code  burst=5  nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
 
     # 微信支付回调：要读原始报文，交给 Node 自己处理
     location = /api/v1/pay/notify { include /etc/nginx/snippets/shacha-proxy.conf; }
@@ -403,6 +410,20 @@ nginx -t
 systemctl enable nginx >/dev/null 2>&1 || true
 systemctl reload nginx 2>/dev/null || systemctl restart nginx
 echo "Nginx 已生效"
+
+# 重跑部署会把站点文件重写成「只有 80」。已经签过证书的话，必须把 443 装回去，
+# 否则一次部署就把 HTTPS 弄丢了。
+if [ -f "/etc/letsencrypt/live/${DOMAIN}/fullchain.pem" ]; then
+  if command -v certbot >/dev/null 2>&1; then
+    log "检测到 ${DOMAIN} 已有证书，重新装回 Nginx（保住 HTTPS）"
+    certbot install --cert-name "${DOMAIN}" --nginx --non-interactive >/dev/null 2>&1 \
+      || warn "certbot install 失败，手工检查 ${NGINX_SITE}"
+    nginx -t && systemctl reload nginx
+    # EPEL 的 certbot 自带 certbot-renew.timer，但默认不启用
+    systemctl enable --now certbot-renew.timer >/dev/null 2>&1 \
+      || warn "certbot-renew.timer 启用失败，证书 90 天后会过期，记得手工 renew"
+  fi
+fi
 
 # ---------------------------------------------------------------- 9. 防火墙
 log "11/15 防火墙"
