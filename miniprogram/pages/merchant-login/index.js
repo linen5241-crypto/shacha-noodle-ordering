@@ -13,7 +13,8 @@ Page({
     logging: false,
     error: '',
     checking: true,
-    smsMode: false,          // 服务端是否已配短信通道（false 时验证码直接显示）
+    smsMode: false,          // 兼容旧字段
+    channel: '',             // sms | webhook | dev —— 验证码走哪条通道
     adminUrl: String(config.PROD_URL || '').replace(/\/api\/v1\/?$/, '')
   },
 
@@ -62,13 +63,20 @@ Page({
     this.setData({ sending: true, error: '' });
     merchant.sendCode(phone)
       .then((r) => {
-        const hasCode = r && r.devCode;
-        this.setData({ sending: false, devCode: hasCode ? r.devCode : '', smsMode: !hasCode });
-        this.startCountdown(60);
-        wx.showToast({
-          title: hasCode ? '开发模式：验证码已显示' : '验证码已发送到手机',
-          icon: 'none'
+        const channel = (r && r.channel) || (r && r.devCode ? 'dev' : 'sms');
+        const hasCode = Boolean(r && r.devCode);
+        this.setData({
+          sending: false,
+          devCode: hasCode ? r.devCode : '',
+          channel
         });
+        this.startCountdown(60);
+        const tips = {
+          webhook: '验证码已发到企业微信群',
+          sms: '验证码已发到手机',
+          dev: '开发模式：验证码已显示'
+        };
+        wx.showToast({ title: tips[channel] || '验证码已发送', icon: 'none' });
       })
       .catch((e) => {
         this.setData({ sending: false, error: (e && e.message) || '发送失败' });

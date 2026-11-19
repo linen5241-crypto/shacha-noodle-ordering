@@ -8,6 +8,8 @@ router.post('/send-code', c.sendCode);
 router.post('/login', c.login);
 // 密码登录：不需要短信，商家用「手机号 + 后台密码」即可
 router.post('/login-password', c.loginWithPassword);
+// 商家自己设/改密码（需要商家 token）
+router.post('/change-password', verifyAdmin, c.changePassword);
 router.post('/auto-login', c.autoLogin);
 router.post('/status', optionalAuth, c.status);
 

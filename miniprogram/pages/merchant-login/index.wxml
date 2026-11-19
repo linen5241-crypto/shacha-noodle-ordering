@@ -39,7 +39,8 @@
       <view wx:if="{{devCode}}" class="dev-hint">
         短信未接入（开发模式），本次验证码：<text class="dev-code">{{devCode}}</text>
       </view>
-      <view wx:if="{{smsMode}}" class="tip-line">验证码已发到手机，5 分钟内有效</view>
+      <view wx:if="{{channel === 'webhook'}}" class="tip-line">验证码已发到企业微信群，5 分钟内有效</view>
+      <view wx:if="{{channel === 'sms'}}" class="tip-line">验证码已发到手机，5 分钟内有效</view>
     </block>
 
     <view wx:if="{{error}}" class="error-text">{{error}}</view>

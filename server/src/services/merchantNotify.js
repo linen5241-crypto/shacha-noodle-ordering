@@ -149,4 +149,11 @@ async function notifyNewOrder(order) {
   return results.some(Boolean);
 }
 
-module.exports = { isConfigured, describe, init, setUrls, notifyNewOrder, buildText, getLastError };
+/** 发任意文本（商家登录验证码就走这条，不需要短信服务） */
+async function sendText(text) {
+  if (!isConfigured()) return false;
+  const results = await Promise.all([sendWebhook(text), sendPushplus(text)]);
+  return results.some(Boolean);
+}
+
+module.exports = { isConfigured, describe, init, setUrls, notifyNewOrder, sendText, buildText, getLastError };

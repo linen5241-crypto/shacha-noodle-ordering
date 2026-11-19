@@ -15,7 +15,12 @@ Page({
     // 新单推送
     notify: { webhook: '', pushplus: '', configured: false, source: '' },
     notifySaving: false,
-    notifyTesting: false
+    notifyTesting: false,
+    // 修改密码
+    oldPassword: '',
+    newPassword: '',
+    newPassword2: '',
+    savingPw: false
   },
 
   onLoad() {
@@ -115,6 +120,29 @@ Page({
 
   onQr(e) { this.setData({ paymentQr: e.detail.value }); },
   onTip(e) { this.setData({ paymentTip: e.detail.value }); },
+
+  // ---- 修改密码 ----
+  onOldPw(e) { this.setData({ oldPassword: e.detail.value }); },
+  onNewPw(e) { this.setData({ newPassword: e.detail.value }); },
+  onNewPw2(e) { this.setData({ newPassword2: e.detail.value }); },
+  savePassword() {
+    const oldPw = String(this.data.oldPassword || '');
+    const newPw = String(this.data.newPassword || '');
+    const newPw2 = String(this.data.newPassword2 || '');
+    if (newPw.length < 8) return wx.showToast({ title: '新密码至少 8 位', icon: 'none' });
+    if (newPw !== newPw2) return wx.showToast({ title: '两次输入不一致', icon: 'none' });
+    if (this.data.savingPw) return;
+    this.setData({ savingPw: true });
+    merchant.changePassword(oldPw, newPw)
+      .then(() => {
+        this.setData({ savingPw: false, oldPassword: '', newPassword: '', newPassword2: '' });
+        wx.showModal({ title: '密码已更新', content: '下次登录请用新密码（手机号 + 密码）。', showCancel: false });
+      })
+      .catch((err) => {
+        this.setData({ savingPw: false });
+        wx.showToast({ title: (err && err.message) || '修改失败', icon: 'none' });
+      });
+  },
 
   /** 直接选图上传收款码（不用先去图床传好再粘地址） */
   uploadQr() {

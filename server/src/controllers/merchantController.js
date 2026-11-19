@@ -4,6 +4,7 @@ const db = require('../config/db');
 const bcrypt = require('bcryptjs');
 const wxAuth = require('../services/wxAuth');
 const sms = require('../services/sms');
+const merchantNotify = require('../services/merchantNotify');
 
 const CODE_TTL_SECONDS = 300;
 const MAX_ATTEMPTS_PER_HOUR = 8;
@@ -51,7 +52,8 @@ async function sendCode(req, res) {
     [phone, code, CODE_TTL_SECONDS]
   );
 
-  // 配了短信通道就真发；没配则走开发模式（验证码直接回给页面，仅内网自测用）
+  // 验证码通道优先级：短信（要钱）> 企业微信/钉钉/飞书群机器人（免费）> 开发模式
+  // 店主没开短信服务时，验证码直接发到店里群里，谁值班谁看得到。
   if (sms.isConfigured()) {
     const r = await sms.sendCode(phone, code);
     if (!r.ok) {
@@ -59,17 +61,67 @@ async function sendCode(req, res) {
     }
     return res.json({
       code: 0,
-      data: { sent: true, ttl: CODE_TTL_SECONDS, sms: true },
-      message: '验证码已发送'
+      data: { sent: true, channel: 'sms', ttl: CODE_TTL_SECONDS, sms: true },
+      message: '验证码已发送到手机'
+    });
+  }
+
+  if (merchantNotify.isConfigured()) {
+    const text = [
+      '【商家登录验证码】',
+      '手机号：' + phone,
+      '验证码：' + code,
+      '5 分钟内有效，用一次就作废。',
+      '如非本人操作请忽略本条（说明有人在尝试登录商家端）。'
+    ].join('\n');
+    const sent = await merchantNotify.sendText(text).catch(() => false);
+    if (!sent) {
+      return res.status(502).json({ code: 502, message: '验证码推送失败（企业微信 webhook 不通），稍后再试' });
+    }
+    return res.json({
+      code: 0,
+      data: { sent: true, channel: 'webhook', ttl: CODE_TTL_SECONDS, sms: false },
+      message: '验证码已发到企业微信群'
     });
   }
 
   console.log('[merchant] dev verification code for ' + phone + ': ' + code);
   return res.json({
     code: 0,
-    data: { sent: true, devCode: code, ttl: CODE_TTL_SECONDS, sms: false },
-    message: '开发模式：短信未接入，验证码已返回'
+    data: { sent: true, channel: 'dev', devCode: code, ttl: CODE_TTL_SECONDS, sms: false },
+    message: '开发模式：未配置短信/企业微信，验证码已返回'
   });
+}
+
+/**
+ * POST /merchant/change-password  body:{oldPassword, newPassword}（需要商家 token）
+ *
+ * 「商家自行设置密码」：新账号没有密码时可以直接设；已有密码必须先验旧密码。
+ */
+async function changePassword(req, res) {
+  const body = req.body || {};
+  const oldPassword = String(body.oldPassword || '');
+  const newPassword = String(body.newPassword || '');
+
+  if (newPassword.length < 8) {
+    return res.status(400).json({ code: 400, message: '新密码至少 8 位' });
+  }
+  if (newPassword.length > 64) {
+    return res.status(400).json({ code: 400, message: '新密码太长（最多 64 位）' });
+  }
+
+  const [rows] = await db.query('SELECT * FROM admins WHERE id = ?', [req.user.id]);
+  if (!rows.length) return res.status(404).json({ code: 404, message: '账号不存在' });
+  const admin = rows[0];
+
+  const hasPassword = Boolean(admin.password_hash && admin.password_hash.length > 10);
+  if (hasPassword && !bcrypt.compareSync(oldPassword, admin.password_hash)) {
+    return res.status(401).json({ code: 401, message: '原密码不正确' });
+  }
+
+  const hash = bcrypt.hashSync(newPassword, 10);
+  await db.query('UPDATE admins SET password_hash = ? WHERE id = ?', [hash, admin.id]);
+  return res.json({ code: 0, data: { changed: true }, message: '密码已更新，下次用新密码登录' });
 }
 
 /**
@@ -209,4 +261,4 @@ async function unbind(req, res) {
   return res.json({ code: 0, data: { unbound: true }, message: 'ok' });
 }
 
-module.exports = { sendCode, login, loginWithPassword, autoLogin, me, unbind, status, CODE_TTL_SECONDS };
+module.exports = { sendCode, login, loginWithPassword, changePassword, autoLogin, me, unbind, status, CODE_TTL_SECONDS };
