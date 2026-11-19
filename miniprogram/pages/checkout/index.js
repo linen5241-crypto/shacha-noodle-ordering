@@ -160,7 +160,8 @@ Page({
     });
   },
   onSubmit() {
-    const { fulfillmentType, addressId, phone, remark } = this.data;
+    const { fulfillmentType, addressId, remark } = this.data;
+    const phone = String(this.data.phone || '').trim();
     const tableNo = String(this.data.tableNo || '').trim();
 
     // 堂食：必须有桌号（扫码带入或手填）
@@ -171,6 +172,9 @@ Page({
       wx.showToast({ title: '请选择收货地址', icon: 'none' }); return;
     }
     if (!phone) { wx.showToast({ title: '请输入手机号', icon: 'none' }); return; }
+    if (!/^1[3-9]\d{9}$/.test(String(phone).trim())) {
+      wx.showToast({ title: '手机号格式不正确（11 位，1 开头）', icon: 'none' }); return;
+    }
 
     const goods = cart.total();
     if (fulfillmentType === 'delivery' && this.data.minOrder > 0 && goods < this.data.minOrder) {

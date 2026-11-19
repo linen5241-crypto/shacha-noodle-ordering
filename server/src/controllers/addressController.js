@@ -5,6 +5,9 @@ async function list(req, res) {
   return res.json({ code: 0, data: rows.map(mapAddress), message: 'ok' });
 }
 
+// 与下单接口保持一致：11 位、1 开头
+const PHONE_RE = /^1[3-9]\d{9}$/;
+
 function mapAddress(row) {
   return {
     id: row.id,
@@ -20,6 +23,9 @@ async function create(req, res) {
   const { name, phone, address, detail, isDefault = false } = req.body || {};
   if (!name || !phone || !address) {
     return res.status(400).json({ code: 400, message: 'name, phone and address are required' });
+  }
+  if (!PHONE_RE.test(String(phone).trim())) {
+    return res.status(400).json({ code: 400, message: '手机号格式不正确' });
   }
   if (isDefault) {
     await db.query('UPDATE addresses SET is_default = 0 WHERE user_id = ?', [req.user.id]);
@@ -37,6 +43,9 @@ async function update(req, res) {
   const [rows] = await db.query('SELECT * FROM addresses WHERE id = ? AND user_id = ?', [id, req.user.id]);
   if (!rows.length) return res.status(404).json({ code: 404, message: 'Address not found' });
 
+  if (body.phone !== undefined && !PHONE_RE.test(String(body.phone).trim())) {
+    return res.status(400).json({ code: 400, message: '手机号格式不正确' });
+  }
   if (body.isDefault) {
     await db.query('UPDATE addresses SET is_default = 0 WHERE user_id = ?', [req.user.id]);
   }

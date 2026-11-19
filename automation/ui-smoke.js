@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+/**
+ * 界面层冒烟（miniprogram-automator）。
+ *
+ * 前置：
+ *   1. 本地后端跑在 127.0.0.1:3020（MOCK_OPENID=1），miniprogram/utils/config.js 的
+ *      API_OVERRIDE 指向它（避免污染生产库）
+ *   2. 开发者工具已起自动化会话：cli.bat auto --project <miniprogram> --auto-port 9420
+ *
+ * 用法：node automation/ui-smoke.js
+ */
+const automator = require('miniprogram-automator');
+const fs = require('fs');
+const path = require('path');
+
+const WS = 'ws://127.0.0.1:9420';
+const SHOTS = path.join(__dirname, 'shots');
+const PHONE = '13700001234';
+const MERCHANT_PHONE = '17606015720';
+const MERCHANT_PW = 'admin123';
+
+let pass = 0, fail = 0;
+const failures = [];
+function ok(cond, name, extra) {
+  if (cond) { pass++; console.log('  PASS ', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 140)); }
+  else { fail++; failures.push(name); console.log('  FAIL ', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 240)); }
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function shot(mp, name) {
+  try {
+    fs.mkdirSync(SHOTS, { recursive: true });
+    await mp.screenshot({ path: path.join(SHOTS, name + '.png') });
+  } catch (e) { /* 截图失败不影响测试 */ }
+}
+
+(async () => {
+  const mp = await automator.connect({ wsEndpoint: WS });
+  console.log('已连接自动化会话');
+
+  // 清掉可能残留的登录态，从顾客身份开始
+  await mp.callWxMethod('clearStorageSync').catch(() => {});
+  await sleep(300);
+
+  // ---------- 1. 首页 ----------
+  console.log('\n=== 1. 点单页 ===');
+  await mp.reLaunch('/pages/home/index');
+  await sleep(1500);
+  let page = await mp.currentPage();
+  ok(page.path === 'pages/home/index', '落到点单页', page.path);
+  let d = await page.data();
+  ok(Array.isArray(d.categories) && d.categories.length > 0, '分类已加载', d.categories && d.categories.length);
+  ok(Array.isArray(d.dishes) && d.dishes.length > 0, '菜品已加载', d.dishes && d.dishes.length);
+
+  const addBtns = await page.$$('.add-btn');
+  ok(addBtns.length > 0, '有「+」加购按钮', addBtns.length);
+  if (addBtns.length) {
+    await addBtns[0].tap();
+    await sleep(900);
+    d = await page.data();
+    const cartCount = d.cartCount || d.cartNum || (d.cart && d.cart.count) || 0;
+    ok(Number(cartCount) > 0, '加购后购物车数量 +1', cartCount);
+  }
+  await shot(mp, '01-home');
+
+  // ---------- 2. 购物车 ----------
+  console.log('\n=== 2. 购物车 ===');
+  await mp.reLaunch('/pages/cart/index');
+  await sleep(900);
+  page = await mp.currentPage();
+  ok(page.path === 'pages/cart/index', '落到购物车', page.path);
+  d = await page.data();
+  ok((d.items || []).length > 0, '购物车有商品', (d.items || []).length);
+  await shot(mp, '02-cart');
+
+  // ---------- 3. 结算 ----------
+  console.log('\n=== 3. 结算页 ===');
+  await mp.callWxMethod('setStorageSync', 'tableNo', 'A3').catch(() => {});
+  await mp.reLaunch('/pages/checkout/index');
+  await sleep(1500);
+  page = await mp.currentPage();
+  ok(page.path === 'pages/checkout/index', '落到结算页', page.path);
+  d = await page.data();
+  ok(Array.isArray(d.tableOptions) && d.tableOptions.length >= 9, '桌号下拉是 A1–A9', d.tableOptions);
+  ok(d.tableNo === 'A3', '扫码带入的桌号已选中', d.tableNo);
+  ok(Number(d.payable) > 0, '应付金额计算正确', d.payable);
+
+  // 手机号：先试非法值，必须被拦
+  const phoneInput = await page.$('.phone-input');
+  ok(Boolean(phoneInput), '找到手机号输入框');
+  if (phoneInput) {
+    await phoneInput.input('123');
+    await sleep(300);
+    const submit = await page.$('.submit-btn');
+    if (submit) { await submit.tap(); await sleep(700); }
+    d = await page.data();
+    ok(d.payPopup !== true, '非法手机号被拦（没弹收款码）', d.payPopup);
+    await phoneInput.input(PHONE);
+    await sleep(300);
+  }
+
+  // 正常提交
+  const submit2 = await page.$('.submit-btn');
+  ok(Boolean(submit2), '找到提交按钮');
+  if (submit2) { await submit2.tap(); await sleep(2500); }
+  page = await mp.currentPage();
+  d = await page.data();
+  ok(d.payPopup === true, '下单后弹出收款码', d.payPopup);
+  ok(/^\d+(\.\d+)?$/.test(String(d.payAmount || '')), '弹层显示金额', d.payAmount);
+  ok(/^\d{1,4}$/.test(String(d.payShortCode || '')), '弹层带对账码', d.payShortCode);
+  const sheet = await page.$('.pay-sheet');
+  ok(Boolean(sheet), '收款码弹层已渲染');
+  await shot(mp, '03-pay-popup');
+
+  // ---------- 4. 我已付款 → 订单详情 ----------
+  console.log('\n=== 4. 点「我已付款」 ===');
+  const claimedBtn = await page.$('.ps-btn.primary');
+  ok(Boolean(claimedBtn), '找到「我已经付款了」');
+  if (claimedBtn) { await claimedBtn.tap(); await sleep(2500); }
+  page = await mp.currentPage();
+  ok(page.path === 'pages/order-detail/index', '跳到订单详情', page.path);
+  d = await page.data();
+  ok(d.order && d.order.payStatus === 'claiming', '订单状态 claiming', d.order && d.order.payStatus);
+  const waitCard = await page.$('.pay-waiting-card');
+  ok(Boolean(waitCard), '显示「已通知店家」提示卡片');
+  ok(d.order && d.order.needPay === false, '不再显示「去付款」', d.order && d.order.needPay);
+  await shot(mp, '04-order-detail-claiming');
+
+  // ---------- 5. 商家登录（密码） ----------
+  console.log('\n=== 5. 商家登录 ===');
+  await mp.reLaunch('/pages/merchant-login/index');
+  await sleep(1500);
+  page = await mp.currentPage();
+  ok(page.path === 'pages/merchant-login/index', '落到商家登录页', page.path);
+  d = await page.data();
+  ok(d.mode === 'password', '默认密码登录模式', d.mode);
+
+  const inputs = await page.$$('.input');
+  ok(inputs.length >= 2, '有手机号和密码输入框', inputs.length);
+  if (inputs.length >= 2) {
+    await inputs[0].input(MERCHANT_PHONE);
+    await inputs[1].input(MERCHANT_PW);
+    await sleep(300);
+  }
+  const loginBtn = await page.$('.login-btn');
+  ok(Boolean(loginBtn), '找到登录按钮');
+  if (loginBtn) { await loginBtn.tap(); await sleep(3000); }
+  page = await mp.currentPage();
+  ok(page.path === 'pages/merchant-orders/index', '登录后进接单台', page.path);
+
+  // ---------- 6. 接单台 ----------
+  console.log('\n=== 6. 接单台 ===');
+  d = await page.data();
+  ok(Array.isArray(d.tabs) && d.tabs.length >= 4, '状态页签存在', d.tabs && d.tabs.length);
+  ok(d.activeTab === 'pending', '默认在「待收款」', d.activeTab);
+  ok(typeof d.pendingPay === 'number' && typeof d.pendingAccept === 'number', '待收款/待接单计数已取到', { pay: d.pendingPay, accept: d.pendingAccept });
+  ok((d.orders || []).length > 0, '待收款列表有单（刚下的那单）', (d.orders || []).length);
+  await shot(mp, '05-merchant-orders');
+
+  // 一键「已收款 · 开工」
+  const actionBtns = await page.$$('.m-btn');
+  ok(actionBtns.length > 0, '订单卡片上有操作按钮', actionBtns.length);
+  if (actionBtns.length) {
+    await actionBtns[0].tap();
+    await sleep(3000);
+    d = await page.data();
+    ok((d.orders || []).length === 0 || !(d.orders || []).some((o) => o.status === 'pending'),
+      '处理过的单离开「待收款」', (d.orders || []).map((o) => o.status));
+  }
+  await shot(mp, '06-merchant-after-action');
+
+  // ---------- 7. 菜品 / 设置 ----------
+  console.log('\n=== 7. 菜品与设置 ===');
+  await mp.reLaunch('/pages/merchant-dishes/index');
+  await sleep(2000);
+  page = await mp.currentPage();
+  ok(page.path === 'pages/merchant-dishes/index', '落到菜品管理', page.path);
+  d = await page.data();
+  ok((d.dishes || []).length > 0, '菜品列表已加载', (d.dishes || []).length);
+  ok((d.categories || []).length > 0, '分类下拉有数据', (d.categories || []).length);
+  await shot(mp, '07-merchant-dishes');
+
+  await mp.reLaunch('/pages/merchant-settings/index');
+  await sleep(2000);
+  page = await mp.currentPage();
+  ok(page.path === 'pages/merchant-settings/index', '落到设置页', page.path);
+  d = await page.data();
+  ok(Boolean(d.store), '门店信息已加载');
+  ok(typeof d.notify.configured === 'boolean', '推送配置状态已取到', d.notify && d.notify.configured);
+  await shot(mp, '08-merchant-settings');
+
+  // ---------- 8. 顾客端回到订单列表 ----------
+  console.log('\n=== 8. 顾客订单列表 ===');
+  await mp.callWxMethod('removeStorageSync', 'merchantToken').catch(() => {});
+  await mp.reLaunch('/pages/orders/index');
+  await sleep(1500);
+  page = await mp.currentPage();
+  d = await page.data();
+  ok((d.orders || []).length > 0, '订单列表有单', (d.orders || []).length);
+  const labels = (d.orders || []).map((o) => o.statusLabel);
+  ok(labels.some((l) => l === '待店家确认' || l === '制作中' || l === '已完成' || l === '待接单'), '订单状态标签正常', labels);
+  await shot(mp, '09-orders');
+
+  console.log('\n====================================================');
+  console.log('界面冒烟结果: ' + pass + ' 通过, ' + fail + ' 失败');
+  if (fail) { console.log('失败项：\n- ' + failures.join('\n- ')); }
+  console.log('截图目录: ' + SHOTS);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => {
+  console.error('自动化异常：', e && (e.message || e));
+  process.exit(1);
+});

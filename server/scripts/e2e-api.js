@@ -248,9 +248,9 @@ async function main() {
   eq(badType.status, 400, '非法履约类型被拒 400');
   const noPhone = await req('POST', '/orders', { token, body: { fulfillmentType: 'pickup', items: [{ dishId: 1, qty: 1 }] } });
   eq(noPhone.status, 400, '缺手机号被拒 400');
-  const noAddr = await req('POST', '/orders', { token, body: { fulfillmentType: 'delivery', phone: '1', items: [{ dishId: 1, qty: 1 }] } });
+  const noAddr = await req('POST', '/orders', { token, body: { fulfillmentType: 'delivery', phone: '13900001111', items: [{ dishId: 1, qty: 1 }] } });
   eq(noAddr.status, 400, '配送缺地址被拒 400');
-  const badDish = await req('POST', '/orders', { token, body: { fulfillmentType: 'pickup', phone: '1', items: [{ dishId: 999999, qty: 1 }] } });
+  const badDish = await req('POST', '/orders', { token, body: { fulfillmentType: 'pickup', phone: '13900001111', items: [{ dishId: 999999, qty: 1 }] } });
   eq(badDish.status, 404, '不存在菜品被拒 404');
 
   // ---------- 10. 已修复缺陷的回归 ----------

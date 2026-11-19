@@ -41,6 +41,10 @@ async function createOrder(userId, payload) {
   if (!phone) {
     throw Object.assign(new Error('phone is required'), { status: 400 });
   }
+  // 手机号必须是 11 位、1 开头（客户端改了也可能被绕过，服务端必须自己拦）
+  if (!/^1[3-9]\d{9}$/.test(String(phone).trim())) {
+    throw Object.assign(new Error('手机号格式不正确'), { status: 400 });
+  }
 
   // 堂食必须知道桌号（扫桌面二维码自动带入，也允许手填）
   let tableNo = null;
