@@ -16,18 +16,19 @@ App({
   },
 
   /**
-   * 商家接单机模式：免得每次都要「我的 → 商家入口 → 登录」。
+   * 商家模式：只要这台手机登录过商家，整个小程序就走商家端（接单/菜品/设置），
+   * 不再给顾客点单界面；退出登录（设置页）才回到顾客模式。
    *
    * 优先级（很重要，别把顾客的扫码当成店主开店）：
    *   1. 带桌号参数（table / scene=tableA12）→ 一定是顾客扫码，绝不跳商家端
    *   2. 带 merchant=1（或 scene=merchant）→ 直达接单台
-   *   3. 这台手机标记过「接单机」（merchantPreferred）且已登录 → 直达接单台
+   *   3. 本机有商家 token → 直达接单台
    */
   enterMerchantIfNeeded(options) {
     try {
       if (this._merchantJumped || !options) return;
       const q = options.query || {};
-      // 1. 能解析出桌号 → 一定是顾客扫码，绝不跳商家端
+      // 1. 能解析出桌号 → 顾客扫码
       if (this.parseTableNo(options)) return;
       // 2. 显式 merchant=1 / scene=merchant
       let forced = String(q.merchant || '') === '1';
@@ -36,13 +37,13 @@ App({
         try { scene = decodeURIComponent(scene); } catch (e) { /* 保持原样 */ }
         if (/merchant/i.test(scene)) forced = true;
       }
-      // 3. 这台手机标记过「接单机」且商家已登录
-      if (forced || this.preferMerchant()) this.jumpMerchant();
+      // 3. 登录过商家
+      if (forced || this.hasMerchantToken()) this.jumpMerchant();
     } catch (e) { /* 跳转失败就当没这回事，不影响顾客端 */ }
   },
-  preferMerchant() {
+  hasMerchantToken() {
     try {
-      return wx.getStorageSync('merchantPreferred') === '1' && !!wx.getStorageSync('merchantToken');
+      return !!wx.getStorageSync('merchantToken');
     } catch (e) {
       return false;
     }

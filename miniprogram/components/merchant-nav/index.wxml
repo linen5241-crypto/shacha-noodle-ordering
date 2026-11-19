@@ -1,0 +1,12 @@
+<view class="mnav">
+  <view
+    wx:for="{{items}}"
+    wx:key="key"
+    class="mnav-item {{active === item.key ? 'on' : ''}}"
+    data-key="{{item.key}}"
+    data-url="{{item.url}}"
+    bindtap="onTap"
+  >
+    <text class="mnav-text">{{item.label}}</text>
+  </view>
+</view>

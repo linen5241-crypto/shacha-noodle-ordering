@@ -1,0 +1,35 @@
+.mnav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  background: #fff;
+  border-top: 1rpx solid var(--line, #EBE7DE);
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 90;
+}
+.mnav-item {
+  flex: 1;
+  height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mnav-text {
+  font-size: 28rpx;
+  color: var(--muted, #8C877B);
+}
+.mnav-item.on .mnav-text {
+  color: var(--brand, #B87500);
+  font-weight: 600;
+}
+.mnav-item.on::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 48rpx;
+  height: 6rpx;
+  border-radius: 3rpx;
+  background: var(--brand, #B87500);
+}

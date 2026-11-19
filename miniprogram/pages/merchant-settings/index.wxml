@@ -1,0 +1,57 @@
+<view class="ms-page">
+  <view class="ms-head">
+    <text class="ms-title">店铺设置</text>
+    <text class="ms-sub">{{me.phone || ''}} · {{me.name || '店主'}}</text>
+  </view>
+
+  <!-- 接单开关 -->
+  <view class="ms-card">
+    <view class="ms-card-title">接单状态</view>
+    <view class="ms-row">
+      <view class="ms-row-main">
+        <text class="ms-row-label">{{accepting ? '正在接单' : '已暂停接单'}}</text>
+        <text class="ms-row-hint">{{accepting ? '顾客可以正常下单' : '顾客点单时会看到暂停提示，下单会被拒绝'}}</text>
+      </view>
+      <switch checked="{{accepting}}" color="#B87500" bindchange="onToggleAccepting" />
+    </view>
+  </view>
+
+  <!-- 线下收款码 -->
+  <view class="ms-card">
+    <view class="ms-card-title">线下收款码</view>
+    <text class="ms-row-hint">顾客会在付款页看到这张图，长按识别付款。填图片地址（https 开头），留空则显示「请到柜台付款」。</text>
+    <input class="ms-input" value="{{paymentQr}}" placeholder="https://..." bindinput="onQr" />
+    <view wx:if="{{paymentQr}}" class="ms-qr" bindtap="previewQr">
+      <image src="{{paymentQr}}" mode="aspectFit" />
+      <text class="ms-qr-hint">点一下预览</text>
+    </view>
+    <text class="ms-row-hint">付款提示文案</text>
+    <input class="ms-input" value="{{paymentTip}}" placeholder="例如：付款时请备注桌号和金额" bindinput="onTip" />
+    <view class="ms-actions">
+      <view class="ms-btn primary" bindtap="savePayment">{{saving ? '保存中…' : '保存收款设置'}}</view>
+    </view>
+  </view>
+
+  <!-- 门店信息（只读） -->
+  <view class="ms-card" wx:if="{{store}}">
+    <view class="ms-card-title">门店信息</view>
+    <view class="ms-info"><text class="ms-info-k">名称</text><text class="ms-info-v">{{store.name || '-'}}</text></view>
+    <view class="ms-info"><text class="ms-info-k">电话</text><text class="ms-info-v">{{store.phone || '-'}}</text></view>
+    <view class="ms-info"><text class="ms-info-k">地址</text><text class="ms-info-v">{{store.address || '-'}}</text></view>
+    <view class="ms-info"><text class="ms-info-k">营业时间</text><text class="ms-info-v">{{store.openTime}} – {{store.closeTime}}</text></view>
+    <view class="ms-info"><text class="ms-info-k">配送费/起送</text><text class="ms-info-v">¥{{store.deliveryFee}} / 起送 ¥{{store.minOrderAmount}}</text></view>
+    <text class="ms-row-hint">这些要改请到网页后台或直接改数据库（小程序端暂不支持改店名/营业时间）。</text>
+  </view>
+
+  <view class="ms-card">
+    <view class="ms-card-title">商家账号</view>
+    <view class="ms-info"><text class="ms-info-k">手机号</text><text class="ms-info-v">{{me.phone || '-'}}</text></view>
+    <view class="ms-info" bindtap="copyMerchantPhone"><text class="ms-info-k">操作</text><text class="ms-info-v link">复制手机号</text></view>
+    <view class="ms-actions">
+      <view class="ms-btn danger" bindtap="logout">退出商家模式</view>
+    </view>
+    <text class="ms-row-hint">退出后回到顾客点单界面；再登录需要手机号 + 验证码。</text>
+  </view>
+
+  <merchant-nav active="settings" />
+</view>

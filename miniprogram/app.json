@@ -11,7 +11,9 @@
     "pages/profile/index",
     "pages/pay/index",
     "pages/merchant-login/index",
-    "pages/merchant-orders/index"
+    "pages/merchant-orders/index",
+    "pages/merchant-dishes/index",
+    "pages/merchant-settings/index"
   ],
   "window": {
     "backgroundTextStyle": "dark",

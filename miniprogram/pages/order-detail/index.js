@@ -39,7 +39,9 @@ Page({
       o.createdAtText = fmtTime(o.createdAt);
       o.fulfillmentText = fulfillment.labelOf(o.fulfillmentType);
       o.payStatusText = PAY_STATUS_MAP[o.payStatus] || '';
-      o.needPay = o.payStatus === 'unpaid' || o.payStatus === 'claiming';
+      // 只有「一分钱都还没付」才给「去付款」；
+      // claiming（顾客点了我已付款）是等店家确认，再显示「去付款」会把人推回付款页。
+      o.needPay = o.payStatus === 'unpaid';
       o.deliveryFeeText = Number(o.deliveryFee || 0).toFixed(2);
       o.totalAmountText = Number(o.totalAmount || 0).toFixed(2);
       o.discountText = Number(o.discountAmount || 0).toFixed(2);

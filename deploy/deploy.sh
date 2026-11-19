@@ -267,6 +267,8 @@ NODE_ENV=production
 JWT_SECRET=${JWT_SECRET}
 TRUST_PROXY=1
 CORS_ORIGINS=https://${DOMAIN}
+# 上传图片返回给前端的完整地址前缀（小程序里 wx.uploadFile 之后直接用）
+PUBLIC_BASE=https://${DOMAIN}
 
 WX_APPID=${WX_APPID}
 WX_APP_SECRET=${WX_APP_SECRET}
@@ -317,6 +319,7 @@ fi
 
 # ---------------------------------------------------------------- 8. Nginx
 log "10/15 配置 Nginx（静态后台 + /api 反代 + 登录限流）"
+mkdir -p "${APP_DIR}/server/uploads"
 mkdir -p /etc/nginx/snippets
 cat > /etc/nginx/snippets/shacha-proxy.conf <<'PROXY'
 proxy_pass http://127.0.0.1:3000;
@@ -391,6 +394,14 @@ server {
 
     location /api/ { include /etc/nginx/snippets/shacha-proxy.conf; }
 
+    # 商家上传的菜品图片：静态直出，不经过 Node
+    location /uploads/ {
+        root ${APP_DIR}/server;
+        expires 7d;
+        access_log off;
+        limit_except GET { deny all; }
+    }
+
     location / {
         try_files \$uri \$uri/ /index.html;
     }
@@ -404,9 +415,12 @@ if command -v getenforce >/dev/null 2>&1 && [ "$(getenforce)" = "Enforcing" ]; t
   pkg_try policycoreutils-python-utils || warn "semanage 装不上，改用 chcon（重启后可能失效）"
   if command -v semanage >/dev/null 2>&1; then
     semanage fcontext -a -t httpd_sys_content_t "${ADMIN_DIST}(/.*)?" 2>/dev/null || true
+    semanage fcontext -a -t httpd_sys_content_t "${APP_DIR}/server/uploads(/.*)?" 2>/dev/null || true
     restorecon -Rv "${ADMIN_DIST}" >/dev/null 2>&1 || true
+    restorecon -Rv "${APP_DIR}/server/uploads" >/dev/null 2>&1 || true
   else
     chcon -R -t httpd_sys_content_t "${ADMIN_DIST}" 2>/dev/null || true
+    chcon -R -t httpd_sys_content_t "${APP_DIR}/server/uploads" 2>/dev/null || true
   fi
   setsebool -P httpd_can_network_connect 1 2>/dev/null || warn "setsebool 失败"
 fi
@@ -486,12 +500,17 @@ done
 if [ "$ok" -eq 1 ]; then echo "Node 直连 OK：$(curl -s http://127.0.0.1:3000/api/v1/health)"
 else warn "API 未起来，看日志：pm2 logs shacha-api --lines 50"; fi
 
-if curl -fsS --max-time 3 -H "Host: ${DOMAIN}" "http://127.0.0.1/api/v1/health" >/dev/null 2>&1; then
-  echo "Nginx 反代 OK"
-else warn "Nginx 反代不通过，检查 nginx -t 与 /var/log/nginx/error.log"; fi
+if curl -fsS --max-time 3 -k -H "Host: ${DOMAIN}" "https://127.0.0.1/api/v1/health" >/dev/null 2>&1; then
+  echo "Nginx 反代 OK（HTTPS）"
+elif [ "$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' -H "Host: ${DOMAIN}" "http://127.0.0.1/api/v1/health" || true)" = "301" ]; then
+  echo "Nginx 反代 OK（HTTP 301 → HTTPS）"
+else
+  warn "Nginx 反代不通过，检查 nginx -t 与 /var/log/nginx/error.log"
+fi
 
 ADMIN_CODE="$(curl -s --max-time 3 -o /dev/null -w '%{http_code}' -H "Host: ${DOMAIN}" "http://127.0.0.1/" || true)"
 if [ "${ADMIN_CODE}" = "200" ]; then echo "商家后台 OK（HTTP 200）"
+elif [ "${ADMIN_CODE}" = "301" ]; then echo "商家后台 OK（HTTP 301 → HTTPS，正常）"
 elif [ "${ADMIN_CODE}" = "403" ]; then warn "后台 403：多半是 SELinux 或目录权限；getenforce → 参考 deploy/README.md 第 7 节"
 else warn "后台首页 HTTP ${ADMIN_CODE}"; fi
 

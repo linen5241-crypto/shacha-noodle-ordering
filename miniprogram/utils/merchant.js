@@ -76,7 +76,52 @@ const merchant = {
   orderDetail: (id) => request('GET', '/admin/orders/' + id),
   setStatus: (id, status) => request('PUT', '/admin/orders/' + id + '/status', { status }),
   confirmPayment: (id) => request('PUT', '/admin/orders/' + id + '/confirm-payment'),
-  stats: () => request('GET', '/admin/stats')
+  stats: () => request('GET', '/admin/stats'),
+
+  // ---- 菜品管理（商家在小程序里自己上架） ----
+  listDishes: () => request('GET', '/admin/dishes'),
+  listCategories: () => request('GET', '/admin/categories'),
+  createDish: (data) => request('POST', '/admin/dishes', data),
+  updateDish: (id, data) => request('PUT', '/admin/dishes/' + id, data),
+  setDishStatus: (id, status) => request('PATCH', '/admin/dishes/' + id + '/status', { status }),
+  deleteDish: (id) => request('DELETE', '/admin/dishes/' + id),
+  createCategory: (name) => request('POST', '/admin/categories', { name }),
+
+  // ---- 门店设置 ----
+  setPayment: (paymentQr, paymentTip) => request('PUT', '/admin/store/payment', { paymentQr, paymentTip }),
+
+  /**
+   * 上传图片（菜品照片）。
+   * 用 wx.uploadFile 走 multipart，注意要在微信公众平台把
+   * https://api.lin11.top 同时加到 **uploadFile 合法域名**。
+   */
+  uploadImage(filePath) {
+    return new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: config.BASE_URL + '/admin/upload',
+        filePath,
+        name: 'file',
+        header: { Authorization: 'Bearer ' + getToken() },
+        success(res) {
+          let body = {};
+          try { body = JSON.parse(res.data || '{}'); } catch (e) { /* 非 JSON */ }
+          if (body.code === 0) return resolve(body.data);
+          reject({ status: res.statusCode, message: body.message || '上传失败' });
+        },
+        fail(err) {
+          const raw = (err && (err.errMsg || err.message)) || '上传失败';
+          reject({ status: 0, message: raw.slice(0, 60) });
+        }
+      });
+    });
+  },
+
+  /** 退出商家登录：回到顾客模式 */
+  logout() {
+    clear();
+    try { wx.removeStorageSync('merchantPreferred'); } catch (e) { /* ignore */ }
+    wx.reLaunch({ url: '/pages/home/index' });
+  }
 };
 
 module.exports = merchant;

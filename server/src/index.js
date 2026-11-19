@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const path = require('path');
+const fs = require('fs');
 
 const app = express();
 
@@ -36,10 +38,15 @@ v1.get('/health', (req, res) => res.json({ code: 0, data: { status: 'ok' }, mess
 
 app.use('/api/v1', v1);
 
+// ---- 商家上传的菜品图片（/uploads/...）----
+// 线上建议让 Nginx 直接托管；这里兜底一份，方便本机/没配 Nginx 环境直接用。
+// 注意：路径必须和 routes/admin.js 里的 UPLOAD_ROOT 一致（都是 server/uploads）
+const uploadRoot = process.env.UPLOAD_DIR || path.resolve(__dirname, '../uploads');
+try { fs.mkdirSync(uploadRoot, { recursive: true }); } catch (e) { /* ignore */ }
+app.use('/uploads', express.static(uploadRoot, { maxAge: '7d', index: false }));
+
 // ---- 商家后台静态站点（与 API 同端口，手机/平板直接访问 http://<IP>:3000/） ----
 // 构建产物在 admin/dist；没构建就跳过，不影响 API。
-const path = require('path');
-const fs = require('fs');
 const adminDist = process.env.ADMIN_DIST || path.resolve(__dirname, '../../admin/dist');
 const adminIndex = path.join(adminDist, 'index.html');
 if (fs.existsSync(adminIndex)) {

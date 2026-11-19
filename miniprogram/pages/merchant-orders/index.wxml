@@ -3,7 +3,7 @@
   <view class="m-head">
     <view class="m-head-top">
       <view class="m-head-title">今日</view>
-      <view class="m-exit" catchtap="exitMerchant">顾客端 ›</view>
+      <view class="m-head-title">{{pendingPay || 0}} 待收款 · {{pendingAccept || 0}} 待接单</view>
     </view>
     <view class="m-head-row">
       <view class="m-stat">
@@ -84,6 +84,8 @@
       </view>
     </block>
   </view>
+
+  <merchant-nav active="orders" />
 </view>
 
 <!-- 订单详情 -->

@@ -1,0 +1,218 @@
+const merchant = require('../../utils/merchant');
+
+const EMPTY_FORM = {
+  id: null,
+  name: '',
+  price: '',
+  categoryId: null,
+  categoryIndex: 0,
+  image: '',
+  description: '',
+  stock: 100,
+  status: 'on',
+  specs: []
+};
+
+function mapDish(d, catMap) {
+  return {
+    id: d.id,
+    name: d.name,
+    price: Number(d.price || 0),
+    priceText: Number(d.price || 0).toFixed(2),
+    image: d.image || '',
+    cn: catMap[d.categoryId] || '未分类',
+    stock: d.stock,
+    status: d.status === 'on' ? 'on' : 'off',
+    onSale: d.status === 'on',
+    description: d.description || '',
+    specs: d.specs || []
+  };
+}
+
+Page({
+  data: {
+    dishes: [],
+    categories: [],
+    catNames: [],
+    catMap: {},
+    loading: true,
+    error: '',
+    form: null,
+    saving: false,
+    uploading: false,
+    onlyOnSale: false
+  },
+
+  onLoad() {
+    if (!merchant.isLoggedIn()) {
+      wx.reLaunch({ url: '/pages/merchant-login/index' });
+      return;
+    }
+    this.load();
+  },
+  onShow() {
+    if (merchant.isLoggedIn()) this.load(true);
+  },
+  onPullDownRefresh() {
+    this.load().then(() => wx.stopPullDownRefresh());
+  },
+
+  load(silent) {
+    if (!silent) this.setData({ loading: true });
+    return Promise.all([merchant.listDishes(), merchant.listCategories()])
+      .then(([dishes, cats]) => {
+        const categories = cats || [];
+        const catMap = {};
+        const catNames = categories.map((c) => {
+          catMap[c.id] = c.name;
+          return c.name;
+        });
+        const list = (dishes || []).map((d) => mapDish(d, catMap));
+        this.setData({ dishes: list, categories, catMap, catNames, loading: false, error: '' });
+      })
+      .catch((e) => {
+        if (e && e.status === 401) {
+          merchant.clear();
+          wx.reLaunch({ url: '/pages/merchant-login/index' });
+          return;
+        }
+        this.setData({ loading: false, error: (e && e.message) || '加载失败' });
+      });
+  },
+
+  /** 新增：默认带第一个分类，库存 100 */
+  openNew() {
+    const cats = this.data.categories || [];
+    if (!cats.length) {
+      wx.showModal({ title: '还没有分类', content: '请先在网页后台创建一个分类，再回来加菜。', showCancel: false });
+      return;
+    }
+    this.setData({ form: Object.assign({}, EMPTY_FORM, { categoryId: cats[0].id, categoryIndex: 0 }) });
+  },
+
+  openEdit(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const d = (this.data.dishes || []).find((x) => x.id === id);
+    if (!d) return;
+    const cats = this.data.categories || [];
+    let idx = cats.findIndex((c) => c.name === d.cn);
+    if (idx < 0) idx = 0;
+    this.setData({
+      form: {
+        id: d.id,
+        name: d.name,
+        price: String(d.price),
+        categoryId: cats[idx] ? cats[idx].id : null,
+        categoryIndex: idx,
+        image: d.image,
+        description: d.description || '',
+        stock: d.stock == null ? 100 : d.stock,
+        status: d.status,
+        specs: d.specs || []
+      }
+    });
+  },
+
+  closeForm() { if (!this.data.saving) this.setData({ form: null }); },
+  onName(e) { this.setData({ 'form.name': e.detail.value }); },
+  onPrice(e) { this.setData({ 'form.price': e.detail.value }); },
+  onDesc(e) { this.setData({ 'form.description': e.detail.value }); },
+  onStock(e) { this.setData({ 'form.stock': e.detail.value }); },
+  onCatChange(e) {
+    const i = Number(e.detail.value);
+    const c = (this.data.categories || [])[i];
+    this.setData({ 'form.categoryIndex': i, 'form.categoryId': c ? c.id : null });
+  },
+  onStatusChange(e) { this.setData({ 'form.status': e.detail.value ? 'on' : 'off' }); },
+
+  /** 选图 → 上传 → 回填完整 URL */
+  pickImage() {
+    if (this.data.uploading) return;
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sizeType: ['compressed'],
+      success: (res) => {
+        const file = (res.tempFiles || [])[0];
+        if (!file) return;
+        this.setData({ uploading: true });
+        merchant.uploadImage(file.tempFilePath)
+          .then((data) => {
+            this.setData({ uploading: false, 'form.image': data.fullUrl || data.url });
+            wx.showToast({ title: '图片已上传', icon: 'none' });
+          })
+          .catch((err) => {
+            this.setData({ uploading: false });
+            wx.showToast({ title: (err && err.message) || '上传失败', icon: 'none' });
+          });
+      }
+    });
+  },
+
+  save() {
+    const f = this.data.form;
+    if (!f || this.data.saving) return;
+    const name = String(f.name || '').trim();
+    const price = Number(f.price);
+    if (!name) return wx.showToast({ title: '请填写菜名', icon: 'none' });
+    if (!(price > 0)) return wx.showToast({ title: '价格要大于 0', icon: 'none' });
+    if (!f.categoryId) return wx.showToast({ title: '请选择分类', icon: 'none' });
+
+    const payload = {
+      name,
+      price,
+      image: f.image || '',
+      description: String(f.description || '').trim(),
+      categoryId: f.categoryId,
+      stock: Number(f.stock) || 0,
+      status: f.status === 'on' ? 'on' : 'off',
+      specs: f.specs || []
+    };
+    this.setData({ saving: true });
+    const req = f.id ? merchant.updateDish(f.id, payload) : merchant.createDish(payload);
+    req
+      .then(() => {
+        this.setData({ saving: false, form: null });
+        wx.showToast({ title: f.id ? '已保存' : '已添加', icon: 'success' });
+        this.load(true);
+      })
+      .catch((e) => {
+        this.setData({ saving: false });
+        wx.showToast({ title: (e && e.message) || '保存失败', icon: 'none' });
+      });
+  },
+
+  toggleStatus(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const d = (this.data.dishes || []).find((x) => x.id === id);
+    if (!d) return;
+    const next = d.status === 'on' ? 'off' : 'on';
+    merchant.setDishStatus(id, next)
+      .then(() => {
+        wx.showToast({ title: next === 'on' ? '已上架' : '已下架', icon: 'none' });
+        this.load(true);
+      })
+      .catch((err) => wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' }));
+  },
+
+  remove(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const d = (this.data.dishes || []).find((x) => x.id === id);
+    if (!d) return;
+    wx.showModal({
+      title: '删除菜品',
+      content: '确定删除「' + d.name + '」？已产生的订单不受影响。',
+      success: (r) => {
+        if (!r.confirm) return;
+        merchant.deleteDish(id)
+          .then(() => { wx.showToast({ title: '已删除', icon: 'none' }); this.load(true); })
+          .catch((err) => wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' }));
+      }
+    });
+  },
+
+  previewImage(e) {
+    const src = e.currentTarget.dataset.src;
+    if (src) wx.previewImage({ urls: [src] });
+  }
+});

@@ -1,0 +1,98 @@
+<view class="md-page">
+  <view class="md-head">
+    <view class="md-head-left">
+      <text class="md-title">菜品管理</text>
+      <text class="md-sub">{{dishes.length}} 个菜品 · 点图片可放大</text>
+    </view>
+    <view class="md-add" bindtap="openNew">＋ 新增</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="md-empty">加载中…</view>
+  <view wx:elif="{{error}}" class="md-empty">{{error}}</view>
+  <view wx:elif="{{!dishes.length}}" class="md-empty">还没有菜品，点右上角「＋ 新增」</view>
+
+  <view class="md-list">
+    <view class="md-item" wx:for="{{dishes}}" wx:key="id">
+      <image
+        class="md-thumb"
+        src="{{item.image}}"
+        mode="aspectFill"
+        data-src="{{item.image}}"
+        bindtap="previewImage"
+      />
+      <view class="md-main">
+        <view class="md-name-row">
+          <text class="md-name">{{item.name}}</text>
+          <text class="md-tag {{item.onSale ? 'on' : 'off'}}">{{item.onSale ? '售卖中' : '已下架'}}</text>
+        </view>
+        <view class="md-meta">
+          <text class="md-price">¥{{item.priceText}}</text>
+          <text class="md-dot">·</text>
+          <text class="md-cat">{{item.cn}}</text>
+          <text class="md-dot">·</text>
+          <text class="md-stock">库存 {{item.stock}}</text>
+        </view>
+        <view class="md-ops">
+          <view class="md-btn" data-id="{{item.id}}" bindtap="openEdit">编辑</view>
+          <view class="md-btn" data-id="{{item.id}}" bindtap="toggleStatus">{{item.onSale ? '下架' : '上架'}}</view>
+          <view class="md-btn danger" data-id="{{item.id}}" bindtap="remove">删除</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 新增 / 编辑表单 -->
+  <view wx:if="{{form}}" class="md-mask" bindtap="closeForm"></view>
+  <view wx:if="{{form}}" class="md-sheet">
+    <view class="md-sheet-head">
+      <text class="md-sheet-title">{{form.id ? '编辑菜品' : '新增菜品'}}</text>
+      <text class="md-sheet-close" bindtap="closeForm">✕</text>
+    </view>
+
+    <view class="md-form">
+      <view class="md-row">
+        <text class="md-label">菜名</text>
+        <input class="md-input" value="{{form.name}}" placeholder="例如 经典沙茶面" bindinput="onName" />
+      </view>
+      <view class="md-row">
+        <text class="md-label">价格</text>
+        <input class="md-input" type="digit" value="{{form.price}}" placeholder="18.00" bindinput="onPrice" />
+      </view>
+      <view class="md-row">
+        <text class="md-label">分类</text>
+        <picker class="md-picker" range="{{catNames}}" value="{{form.categoryIndex}}" bindchange="onCatChange">
+          <view class="md-picker-value">{{catNames[form.categoryIndex] || '请选择'}} ▾</view>
+        </picker>
+      </view>
+      <view class="md-row">
+        <text class="md-label">库存</text>
+        <input class="md-input" type="number" value="{{form.stock}}" bindinput="onStock" />
+      </view>
+      <view class="md-row">
+        <text class="md-label">描述</text>
+        <input class="md-input" value="{{form.description}}" placeholder="一句话介绍（可不填）" bindinput="onDesc" />
+      </view>
+      <view class="md-row">
+        <text class="md-label">上架</text>
+        <switch checked="{{form.status === 'on'}}" color="#B87500" bindchange="onStatusChange" />
+      </view>
+
+      <view class="md-row md-row-col">
+        <text class="md-label">菜品图片</text>
+        <view class="md-img-row">
+          <image wx:if="{{form.image}}" class="md-img-preview" src="{{form.image}}" mode="aspectFill" />
+          <view wx:else class="md-img-empty">未选图</view>
+          <view class="md-btn primary" bindtap="pickImage">{{uploading ? '上传中…' : (form.image ? '换一张' : '拍照/选图')}}</view>
+        </view>
+        <text class="md-hint">建议 1:1 方图，5MB 以内；上传后可直接用</text>
+      </view>
+    </view>
+
+    <view class="md-sheet-foot">
+      <view class="md-btn ghost" bindtap="closeForm">取消</view>
+      <view class="md-btn primary wide" bindtap="save">{{saving ? '保存中…' : '保存'}}</view>
+    </view>
+  </view>
+
+  <merchant-nav active="dishes" />
+</view>

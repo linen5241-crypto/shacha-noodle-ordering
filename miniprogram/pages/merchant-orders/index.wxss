@@ -1,7 +1,7 @@
 .m-page {
   min-height: 100vh;
   background: var(--paper);
-  padding-bottom: calc(var(--sp-5) + env(safe-area-inset-bottom));
+  padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
 }
 
 /* ---------- 顶部概况 ---------- */

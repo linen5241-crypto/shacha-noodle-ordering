@@ -94,10 +94,11 @@ Page({
 
   onUnload() { if (this._timer) clearInterval(this._timer); },
 
-  /** 回到顾客端：清掉「接单机」标记，下次打开就是顾客界面 */
-  exitMerchant() {
-    wx.removeStorageSync('merchantPreferred');
-    wx.reLaunch({ url: '/pages/home/index' });
+  /** 从菜品/设置切回来时立刻刷新一次 */
+  onShow() {
+    if (!merchant.isLoggedIn()) return;
+    this.load(true);
+    this.loadStats();
   },
 
   loadAccepting() {

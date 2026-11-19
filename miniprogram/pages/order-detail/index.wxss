@@ -318,3 +318,15 @@
   color: #2F6E4A;
 }
 
+
+/* 「已通知店家，等待确认收款」提示 */
+.pay-waiting {
+  background: #FFF6E5;
+  border: 1rpx solid #F0DCB4;
+  color: #8A5B00;
+  font-size: 26rpx;
+  line-height: 1.6;
+  padding: 20rpx 24rpx;
+  border-radius: 16rpx;
+  margin-bottom: 16rpx;
+}

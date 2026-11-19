@@ -14,7 +14,7 @@ Page({
   onLoad() {
     // 已登录直接进接单页
     if (merchant.isLoggedIn()) {
-      wx.redirectTo({ url: '/pages/merchant-orders/index' });
+      wx.reLaunch({ url: '/pages/merchant-orders/index' });
       return;
     }
     this.tryAutoLogin();
@@ -28,7 +28,7 @@ Page({
       .then((code) => merchant.autoLogin(code))
       .then((data) => {
         merchant.setAuth(data.token, data.merchant);
-        wx.redirectTo({ url: '/pages/merchant-orders/index' });
+        wx.reLaunch({ url: '/pages/merchant-orders/index' });
       })
       .catch(() => {
         this.setData({ checking: false });
@@ -74,7 +74,7 @@ Page({
       .then((data) => {
         merchant.setAuth(data.token, data.merchant);
         this.setData({ logging: false });
-        wx.redirectTo({ url: '/pages/merchant-orders/index' });
+        wx.reLaunch({ url: '/pages/merchant-orders/index' });
       })
       .catch((e) => {
         this.setData({ logging: false, error: (e && e.message) || '登录失败' });
