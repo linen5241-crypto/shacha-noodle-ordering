@@ -21,6 +21,43 @@ const MERCHANT_PW = 'admin123';
 
 let pass = 0, fail = 0;
 const failures = [];
+
+// ---------------------------------------------------------------------------
+// 防呆闸：这个脚本会**真实下单并确认收款**，绝不能打到生产库。
+//
+// 曾经踩过的坑：改了 config.js 的 API_OVERRIDE，但开发者工具没重新编译，
+// 结果整个冒烟跑在生产库上 —— 真的造了一单、也真的推了企微通知。
+// 所以运行前必须确认小程序的 BASE_URL 指向本机。
+// ---------------------------------------------------------------------------
+function assertLocalBackend() {
+  if (process.env.ALLOW_PROD === '1') {
+    console.warn('\n⚠  ALLOW_PROD=1：本次会在生产库真实下单！\n');
+    return;
+  }
+  const cfgPath = path.join(__dirname, '..', 'miniprogram', 'utils', 'config.js');
+  let src = '';
+  try { src = fs.readFileSync(cfgPath, 'utf8'); } catch (e) {
+    console.error('读不到 miniprogram/utils/config.js，无法确认后端地址，已中止。');
+    process.exit(1);
+  }
+  const m = src.match(/const\s+API_OVERRIDE\s*=\s*'([^']*)'/);
+  const override = m ? m[1] : '';
+  const isLocal = /(127\.0\.0\.1|localhost)/.test(override);
+  if (!isLocal) {
+    console.error('\n拒绝运行：小程序后端没有指向本机。');
+    console.error('  当前 API_OVERRIDE = ' + (override ? "'" + override + "'" : "(空，会走线上域名)"));
+    console.error('  本脚本会真实下单并确认收款，打到生产库会污染营业数据。\n');
+    console.error('  正确做法：');
+    console.error('    1) 把 miniprogram/utils/config.js 的 API_OVERRIDE 设为 http://127.0.0.1:3020/api/v1');
+    console.error('    2) 在微信开发者工具里点一次「编译」，让它重新加载配置');
+    console.error('    3) 先在开发者工具控制台确认请求打到 3020，再跑本脚本');
+    console.error('  确实要打生产库，设 ALLOW_PROD=1 重跑。\n');
+    process.exit(1);
+  }
+  console.log('后端地址检查通过：' + override);
+}
+assertLocalBackend();
+
 function ok(cond, name, extra) {
   if (cond) { pass++; console.log('  PASS ', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 140)); }
   else { fail++; failures.push(name); console.log('  FAIL ', name, extra === undefined ? '' : JSON.stringify(extra).slice(0, 240)); }
@@ -55,7 +92,8 @@ async function shot(mp, name) {
     console.log('正在拉起开发者工具（automator.launch）…');
     mp = await automator.launch({
       cliPath: process.env.CLI_PATH || 'D:\\wxdevtools\\cli.bat',
-      projectPath: 'F:\\desktop\\DSH_Test\\shacha-noodle-ordering\\miniprogram',
+      // 不要写死某台机器的路径：默认取仓库里的 miniprogram 目录
+      projectPath: process.env.PROJECT_PATH || path.join(__dirname, '..', 'miniprogram'),
       port: 9420,
       timeout: 120000
     });
