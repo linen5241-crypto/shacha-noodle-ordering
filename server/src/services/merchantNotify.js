@@ -1,8 +1,53 @@
-const url = process.env.MERCHANT_WEBHOOK_URL || '';
-const pushplusToken = process.env.PUSHPLUS_TOKEN || '';
+const db = require('../config/db');
 
-function isConfigured() {
-  return Boolean(url || pushplusToken);
+/**
+ * 新单推送（企业微信/钉钉/飞书群机器人 + PushPlus）。
+ *
+ * 配置来源有两层，数据库优先：
+ *   1. store.notify_webhook / store.pushplus_token —— 商家在小程序「设置」里填，
+ *      换服务器、重装数据库以外都不会丢（.env 不跟着 git 走，以前就是这么丢的）
+ *   2. .env 的 MERCHANT_WEBHOOK_URL / PUSHPLUS_TOKEN —— 老部署方式，留着兼容
+ *
+ * 启动时 init() 把库里的值读进内存；商家改完设置走 setUrls() 立刻生效，
+ * 不需要重启进程。
+ */
+const envUrl = process.env.MERCHANT_WEBHOOK_URL || '';
+const envToken = process.env.PUSHPLUS_TOKEN || '';
+
+let dbUrl = '';
+let dbToken = '';
+let lastError = '';
+
+function getLastError() { return lastError; }
+
+function currentUrl() { return dbUrl || envUrl; }
+function currentToken() { return dbToken || envToken; }
+function isConfigured() { return Boolean(currentUrl() || currentToken()); }
+function describe() {
+  const ch = [];
+  if (currentUrl()) ch.push('webhook(' + (dbUrl ? '数据库' : '.env') + ')');
+  if (currentToken()) ch.push('pushplus(' + (dbToken ? '数据库' : '.env') + ')');
+  return ch.length ? ch.join(' + ') : '未配置';
+}
+
+/** 启动时从数据库加载一次（表/列不存在时静默跳过） */
+async function init() {
+  try {
+    const [rows] = await db.query('SELECT notify_webhook, pushplus_token FROM store LIMIT 1');
+    if (rows.length) {
+      dbUrl = rows[0].notify_webhook || '';
+      dbToken = rows[0].pushplus_token || '';
+    }
+  } catch (e) {
+    // 还没跑 migrate（缺列）时不影响启动
+  }
+  return describe();
+}
+
+/** 商家改完设置后调用，立即生效 */
+function setUrls(webhook, pushplus) {
+  if (webhook !== undefined) dbUrl = String(webhook || '').trim();
+  if (pushplus !== undefined) dbToken = String(pushplus || '').trim();
 }
 
 const TYPE_LABEL = { dinein: '堂食', pickup: '外带自取', delivery: '外卖配送' };
@@ -27,6 +72,7 @@ function buildText(order) {
 
 /** 企业微信群机器人 / 钉钉 / 飞书 */
 async function sendWebhook(text) {
+  const url = currentUrl();
   if (!url) return false;
   let body;
   if (url.indexOf('qyapi.weixin.qq.com') >= 0 || url.indexOf('oapi.dingtalk.com') >= 0) {
@@ -38,9 +84,31 @@ async function sendWebhook(text) {
   }
   try {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!res.ok) console.error('merchant webhook HTTP ' + res.status);
-    return res.ok;
+    const raw = await res.text().catch(() => '');
+    let data = {};
+    try { data = JSON.parse(raw); } catch (e) { /* 非 JSON */ }
+
+    if (!res.ok) {
+      lastError = 'HTTP ' + res.status + (raw ? '：' + raw.slice(0, 120) : '');
+      console.error('merchant webhook ' + lastError);
+      return false;
+    }
+    // 企业微信/钉钉：成功是 {"errcode":0}；飞书是 {"code":0}。
+    // 注意它们**出错时 HTTP 仍是 200**，只看状态码会把「无效 key」当成功。
+    if (typeof data.errcode === 'number' && data.errcode !== 0) {
+      lastError = 'errcode ' + data.errcode + ' ' + (data.errmsg || '');
+      console.error('merchant webhook ' + lastError);
+      return false;
+    }
+    if (typeof data.code === 'number' && data.code !== 0) {
+      lastError = 'code ' + data.code + ' ' + (data.msg || '');
+      console.error('merchant webhook ' + lastError);
+      return false;
+    }
+    lastError = '';
+    return true;
   } catch (e) {
+    lastError = e.message;
     console.error('merchant webhook failed:', e.message);
     return false;
   }
@@ -48,13 +116,14 @@ async function sendWebhook(text) {
 
 /** PushPlus：推到微信，不需要建群、不需要企业微信 */
 async function sendPushplus(text) {
-  if (!pushplusToken) return false;
+  const token = currentToken();
+  if (!token) return false;
   try {
     const res = await fetch('https://www.pushplus.plus/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        token: pushplusToken,
+        token: token,
         title: text.split('\n')[0] || '新订单',
         content: text,
         template: 'txt'
@@ -74,9 +143,10 @@ async function sendPushplus(text) {
 
 /** 所有已配置的通道都发一遍，任一成功即算成功 */
 async function notifyNewOrder(order) {
+  if (!isConfigured()) return false;
   const text = buildText(order);
   const results = await Promise.all([sendWebhook(text), sendPushplus(text)]);
   return results.some(Boolean);
 }
 
-module.exports = { isConfigured, notifyNewOrder, buildText };
+module.exports = { isConfigured, describe, init, setUrls, notifyNewOrder, buildText, getLastError };

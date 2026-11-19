@@ -54,4 +54,79 @@ async function setAccepting(req, res) {
   return res.json({ code: 0, data: { acceptingOrders: Boolean(value) }, message: 'ok' });
 }
 
-module.exports = { getStore, setAccepting, setPayment };
+/**
+ * 商家：读/写新单推送配置（只有 admin 能访问，顾客端 GET /store 里不会返回这两个字段）。
+ * 存数据库而不是 .env：换服务器、重装代码都不丢。
+ */
+async function getNotify(req, res) {
+  const merchantNotify = require('../services/merchantNotify');
+  const [rows] = await db.query('SELECT notify_webhook, pushplus_token FROM store LIMIT 1');
+  const row = rows[0] || {};
+  return res.json({
+    code: 0,
+    data: {
+      webhook: row.notify_webhook || '',
+      pushplus: row.pushplus_token || '',
+      configured: merchantNotify.isConfigured(),
+      source: merchantNotify.describe()
+    },
+    message: 'ok'
+  });
+}
+
+async function setNotify(req, res) {
+  const merchantNotify = require('../services/merchantNotify');
+  const body = req.body || {};
+  const webhook = body.webhook == null ? null : String(body.webhook).trim();
+  const pushplus = body.pushplus == null ? null : String(body.pushplus).trim();
+
+  if (webhook && !/^https:\/\//i.test(webhook)) {
+    return res.status(400).json({ code: 400, message: 'webhook 必须是 https:// 开头的地址' });
+  }
+
+  await db.query(
+    'UPDATE store SET notify_webhook = COALESCE(?, notify_webhook), pushplus_token = COALESCE(?, pushplus_token)',
+    [webhook, pushplus]
+  );
+  // 立即生效，不用重启进程
+  merchantNotify.setUrls(webhook === null ? undefined : webhook, pushplus === null ? undefined : pushplus);
+
+  const [rows] = await db.query('SELECT notify_webhook, pushplus_token FROM store LIMIT 1');
+  const row = rows[0] || {};
+  return res.json({
+    code: 0,
+    data: {
+      webhook: row.notify_webhook || '',
+      pushplus: row.pushplus_token || '',
+      configured: merchantNotify.isConfigured()
+    },
+    message: 'ok'
+  });
+}
+
+/** 商家：发一条测试推送，确认 webhook 真的通 */
+async function testNotify(req, res) {
+  const merchantNotify = require('../services/merchantNotify');
+  if (!merchantNotify.isConfigured()) {
+    return res.status(400).json({ code: 400, message: '还没配置 webhook 或 PushPlus' });
+  }
+  const sample = {
+    orderNo: 'TEST' + Date.now(),
+    shortCode: '888',
+    totalAmount: 18,
+    deliveryFee: 0,
+    fulfillmentType: 'dinein',
+    tableNo: 'A12',
+    phone: '13900001111',
+    items: '经典沙茶面 x1 (细面/大份/中辣)',
+    remark: '这是一条测试推送，收到说明配置正确'
+  };
+  const sent = await merchantNotify.notifyNewOrder(sample);
+  return res.json({
+    code: 0,
+    data: { sent, source: merchantNotify.describe(), error: sent ? '' : (merchantNotify.getLastError() || '未收到成功响应') },
+    message: sent ? '已发送，去看看群里收到没' : '发送失败：' + (merchantNotify.getLastError() || '检查地址是否有效')
+  });
+}
+
+module.exports = { getStore, setAccepting, setPayment, getNotify, setNotify, testNotify };

@@ -10,7 +10,11 @@ Page({
     paymentTip: '',
     toggling: false,
     saving: false,
-    loading: true
+    loading: true,
+    // 新单推送
+    notify: { webhook: '', pushplus: '', configured: false, source: '' },
+    notifySaving: false,
+    notifyTesting: false
   },
 
   onLoad() {
@@ -19,9 +23,61 @@ Page({
       return;
     }
     this.load();
+    this.loadNotify();
   },
   onShow() {
-    if (merchant.isLoggedIn()) this.load();
+    if (merchant.isLoggedIn()) { this.load(); this.loadNotify(); }
+  },
+
+  loadNotify() {
+    return merchant.getNotify()
+      .then((n) => {
+        if (!n) return;
+        this.setData({
+          notify: {
+            webhook: n.webhook || '',
+            pushplus: n.pushplus || '',
+            configured: Boolean(n.configured),
+            source: n.source || ''
+          }
+        });
+      })
+      .catch(() => {});
+  },
+  onWebhook(e) { this.setData({ 'notify.webhook': e.detail.value }); },
+  onPushplus(e) { this.setData({ 'notify.pushplus': e.detail.value }); },
+
+  saveNotify() {
+    if (this.data.notifySaving) return;
+    this.setData({ notifySaving: true });
+    merchant.setNotify(String(this.data.notify.webhook || '').trim(), String(this.data.notify.pushplus || '').trim())
+      .then(() => {
+        this.setData({ notifySaving: false });
+        wx.showToast({ title: '已保存', icon: 'success' });
+        this.loadNotify();
+      })
+      .catch((err) => {
+        this.setData({ notifySaving: false });
+        wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' });
+      });
+  },
+
+  testNotify() {
+    if (this.data.notifyTesting) return;
+    this.setData({ notifyTesting: true });
+    merchant.testNotify()
+      .then((r) => {
+        this.setData({ notifyTesting: false });
+        wx.showModal({
+          title: r && r.sent ? '已发送' : '发送失败',
+          content: r && r.sent ? '去看看群里/微信有没有收到这条测试消息。' : '地址可能不对，或者机器人被移出群了。',
+          showCancel: false
+        });
+      })
+      .catch((err) => {
+        this.setData({ notifyTesting: false });
+        wx.showToast({ title: (err && err.message) || '测试失败', icon: 'none' });
+      });
   },
 
   load() {

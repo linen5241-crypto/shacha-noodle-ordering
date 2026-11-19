@@ -94,6 +94,7 @@ async function stats(req, res) {
   // 合成一个数会让店员分不清到底在等谁。
   const [[pendingAccept]] = await db.query("SELECT COUNT(*) AS c FROM orders WHERE status = 'paid'");
   const [[preparing]] = await db.query("SELECT COUNT(*) AS c FROM orders WHERE status IN ('accepted','preparing')");
+  const merchantNotify = require('../services/merchantNotify');
   return res.json({
     code: 0,
     data: {
@@ -102,7 +103,9 @@ async function stats(req, res) {
       pendingCount: pending.c,
       pendingPayment: pending.c,
       pendingAccept: pendingAccept.c,
-      preparingCount: preparing.c
+      preparingCount: preparing.c,
+      // 商家端顶部据此提示「新单推送没配」
+      notifyConfigured: merchantNotify.isConfigured()
     },
     message: 'ok'
   });

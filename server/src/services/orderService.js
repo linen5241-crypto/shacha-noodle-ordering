@@ -133,6 +133,7 @@ async function createOrder(userId, payload) {
 
     merchantNotify.notifyNewOrder({
       orderNo: orderNo,
+      shortCode: shortCode,
       totalAmount: payable,
       deliveryFee: deliveryFee,
       fulfillmentType: fulfillmentType,

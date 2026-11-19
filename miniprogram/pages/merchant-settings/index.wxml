@@ -32,6 +32,26 @@
     </view>
   </view>
 
+  <!-- 新单推送 -->
+  <view class="ms-card">
+    <view class="ms-card-title">
+      新单推送
+      <text class="ms-badge {{notify.configured ? 'on' : 'off'}}">{{notify.configured ? '已配置' : '未配置'}}</text>
+    </view>
+    <text class="ms-row-hint">
+      顾客下单后自动推到企业微信/钉钉/飞书群。地址取法：群里右上角 → 群机器人 → 添加机器人 → 复制
+      Webhook 地址（https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...）
+    </text>
+    <input class="ms-input" value="{{notify.webhook}}" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." bindinput="onWebhook" />
+    <text class="ms-row-hint">可选：PushPlus，推到个人微信（www.pushplus.plus 拿 token），不用建群</text>
+    <input class="ms-input" value="{{notify.pushplus}}" placeholder="PushPlus token（可不填）" bindinput="onPushplus" />
+    <view class="ms-actions">
+      <view class="ms-btn primary" bindtap="saveNotify">{{notifySaving ? '保存中…' : '保存推送配置'}}</view>
+      <view class="ms-btn" bindtap="testNotify">{{notifyTesting ? '发送中…' : '测试推送'}}</view>
+    </view>
+    <text class="ms-row-hint" wx:if="{{notify.source}}">当前生效：{{notify.source}}</text>
+  </view>
+
   <!-- 门店信息（只读） -->
   <view class="ms-card" wx:if="{{store}}">
     <view class="ms-card-title">门店信息</view>

@@ -74,6 +74,10 @@ async function main() {
   await addColumn(conn, 'store', 'payment_qr', 'VARCHAR(255)');
   await addColumn(conn, 'store', 'payment_tip', 'VARCHAR(255)');
 
+  // 新单推送配置存库：.env 不跟 git 走，换机器就会丢（迁移时就是这么丢的）
+  await addColumn(conn, 'store', 'notify_webhook', 'VARCHAR(512)');
+  await addColumn(conn, 'store', 'pushplus_token', 'VARCHAR(128)');
+
   await conn.query(
     'CREATE TABLE IF NOT EXISTS login_codes (' +
     ' id INT AUTO_INCREMENT PRIMARY KEY,' +

@@ -45,7 +45,9 @@ CREATE TABLE IF NOT EXISTS store (
   pickup_enabled TINYINT(1) DEFAULT 1,
   accepting_orders TINYINT(1) NOT NULL DEFAULT 1,
   payment_qr VARCHAR(255),
-  payment_tip VARCHAR(255)
+  payment_tip VARCHAR(255),
+  notify_webhook VARCHAR(512),
+  pushplus_token VARCHAR(128)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS categories (

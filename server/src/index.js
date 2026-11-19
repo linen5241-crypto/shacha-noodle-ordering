@@ -80,4 +80,12 @@ app.listen(port, host, () => {
   if (wxAuth.mockAllowed()) {
     console.log('⚠  当前为 mock 身份模式，任何人都能伪造 openid —— 上线前必须配置 WX_APP_SECRET 并设 MOCK_OPENID=0');
   }
+  // 新单推送：配置存在数据库（商家自己填），启动时读一次
+  const merchantNotify = require('./services/merchantNotify');
+  merchantNotify.init().then((desc) => {
+    console.log('新单推送: ' + desc);
+    if (!merchantNotify.isConfigured()) {
+      console.log('⚠  未配置新单推送 —— 商家可在小程序「设置 → 新单推送」里填 webhook，或用 .env 的 MERCHANT_WEBHOOK_URL');
+    }
+  });
 });

@@ -21,6 +21,10 @@ router.get('/dishes', dishController.list);
 // 暂停 / 恢复接单
 router.put('/store/accepting', storeController.setAccepting);
 router.put('/store/payment', storeController.setPayment);
+// 新单推送配置（存数据库，换机器不丢）+ 测试推送
+router.get('/store/notify', storeController.getNotify);
+router.put('/store/notify', storeController.setNotify);
+router.post('/notify-test', storeController.testNotify);
 
 router.post('/categories', categoryController.create);
 router.put('/categories/:id', categoryController.update);

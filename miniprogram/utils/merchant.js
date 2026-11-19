@@ -89,6 +89,10 @@ const merchant = {
 
   // ---- 门店设置 ----
   setPayment: (paymentQr, paymentTip) => request('PUT', '/admin/store/payment', { paymentQr, paymentTip }),
+  // ---- 新单推送 ----
+  getNotify: () => request('GET', '/admin/store/notify'),
+  setNotify: (webhook, pushplus) => request('PUT', '/admin/store/notify', { webhook, pushplus }),
+  testNotify: () => request('POST', '/admin/notify-test'),
 
   /**
    * 上传图片（菜品照片）。

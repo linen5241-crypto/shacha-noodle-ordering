@@ -60,3 +60,14 @@
 }
 .ms-btn.primary { background: #B87500; border-color: #B87500; color: #fff; flex: 1; }
 .ms-btn.danger { color: #B3261E; border-color: #F0CFCB; flex: 1; }
+
+/* 推送状态徽标 */
+.ms-badge {
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  margin-left: 10rpx;
+  font-weight: 400;
+}
+.ms-badge.on { background: #E6F4EA; color: #1E7B3C; }
+.ms-badge.off { background: #FDECEA; color: #B3261E; }
