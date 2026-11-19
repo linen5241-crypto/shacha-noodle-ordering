@@ -2,7 +2,7 @@
 # ============================================================================
 # 沙茶面点单系统 · 每日数据库备份
 #
-# 由 deploy/deploy-ubuntu.sh 安装到 /usr/local/bin/shacha-db-backup，
+# 由 deploy/deploy.sh 安装到 /usr/local/bin/shacha-db-backup，
 # 并通过 /etc/cron.d/shacha-backup 每天 03:10 执行。
 #
 # 可用环境变量：

@@ -231,13 +231,13 @@ powershell -ExecutionPolicy Bypass -File .\start-local.ps1
 | 二 | 迁移到另一台电脑 |
 | 三 | 云服务器 + 备案域名 + HTTPS |
 
-云服务器一键部署（幂等，含 Nginx / PM2 / 备份 / HTTPS）：
+云服务器一键部署（跨发行版、幂等，含 Nginx / PM2 / 备份 / HTTPS / SELinux 处理）：
 
 ```bash
-sudo DOMAIN=api.lin11.top WX_APP_SECRET='...' LETSENCRYPT_EMAIL='...' \
-     bash deploy/deploy-ubuntu.sh
+DOMAIN=api.lin11.top WX_APP_SECRET='...' LETSENCRYPT_EMAIL='...' bash deploy/deploy.sh
 ```
 
+支持 Ubuntu / Debian（apt）与 Alibaba Cloud Linux / CentOS / Rocky / Alma（dnf）。
 详细步骤、验收清单与故障排查见 **[deploy/README.md](deploy/README.md)**。
 
 公网隧道（无公网 IP 时）：

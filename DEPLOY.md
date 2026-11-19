@@ -183,9 +183,9 @@ FLUSH PRIVILEGES;
 
 ## 3. 部署代码
 
-> **更省事**：`sudo DOMAIN=api.lin11.top WX_APP_SECRET=... LETSENCRYPT_EMAIL=... bash deploy/deploy-ubuntu.sh`
-> 会把本章 1–5 节（软件、数据库、代码、.env、进程守护、Nginx）全做完，还带日志轮转和每日备份。
-> 手工流程留在下面，供脚本出问题时对照，以及想改用 `foodapp` 系统用户运行时使用。
+> **更省事**：`DOMAIN=api.lin11.top WX_APP_SECRET=... LETSENCRYPT_EMAIL=... bash deploy/deploy.sh`
+> 会把本章 1–5 节（软件、数据库、代码、.env、进程守护、Nginx）全做完，还带日志轮转、每日备份和 SELinux 处理。
+> **阿里云 ECS 默认是 Alibaba Cloud Linux 3（RHEL 系）**，脚本会自动走 dnf；本章下面写的是 Ubuntu 手工流程，供对照。
 > 完整步骤与验收清单见 [deploy/README.md](deploy/README.md)。
 
 ```bash
