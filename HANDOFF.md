@@ -743,3 +743,55 @@ $env:E2E_BASE='http://localhost:3100/api/v1';     node scripts/e2e-merchant.js
 - 默认页签从「待接单」改成「待收款」——钱没到比没接单更急
 - 「商家入口」的深层入口仍然保留，新用户第一次还是要走手机号 + 验证码
 - 验证码仍是开发模式（`devCode` 明文返回），上线前必须接短信
+
+---
+
+## 17. 2026-11-19 商家端独立成店 + 菜品自助上传
+
+### 17.1 顾客侧：付款后不再被推回付款页
+
+`order-detail` 里 `needPay` 原本包含 `claiming`，导致顾客点完「我已付款」后详情页仍显示
+「去付款」——点一下又回到付款页，形成来回跳。现在：
+
+- `needPay` 只在 `payStatus === 'unpaid'` 时为真
+- `claiming` 时显示提示条「已通知店家，等店家确认收款后会自动变成「待接单」」
+
+### 17.2 商家侧：登录后整站变商家端
+
+| 位置 | 变化 |
+|---|---|
+| `app.js` | 本机有 `merchantToken` → 启动直接 reLaunch 商家页；**带桌号扫码仍优先当顾客**；`?merchant=1` 可强制直达 |
+| `pages/merchant-orders` | 保留接单台，底部换成商家三页签导航 |
+| `pages/merchant-dishes`（新） | 菜品管理：列表、新增、编辑、上下架、删除、拍照/相册上传图片 |
+| `pages/merchant-settings`（新） | 线下收款码、接单开关、门店信息（只读）、复制手机号、**退出商家模式** |
+| `components/merchant-nav`（新） | 接单 / 菜品 / 设置 三个页签，`reLaunch` 切换（不经过顾客 tabBar） |
+
+商家登录成功即 `reLaunch`，顾客的 tabBar 页面不再出现在栈里；退出登录（设置页）后回到顾客点单。
+
+### 17.3 后端：图片上传
+
+- `POST /api/v1/admin/upload`（multer，字段名 `file`，限 5MB，仅 `image/*`）
+- 落盘：`server/uploads/YYYYMM/<时间戳-随机>.<ext>`（已在 .gitignore）
+- 返回 `{ url: '/uploads/...', fullUrl: 'https://api.lin11.top/uploads/...' }`
+  —— 小程序把 `fullUrl` 直接存进 `dishes.image`，所以 WXML 不需要拼域名
+- Nginx `location /uploads/` 静态直出（`root /srv/food/server`），Node 侧 `express.static` 兜底
+- 新增 `.env` 项 `PUBLIC_BASE=https://api.lin11.top`
+
+### 17.4 验证（服务器上实测）
+
+```bash
+# 公网 HTTPS 上传
+curl -X POST https://api.lin11.top/api/v1/admin/upload -H "Authorization: Bearer <admin>" -F file=@x.jpg
+# → {"url":"/uploads/202611/1795053863675-te9fn1.jpg","fullUrl":"https://api.lin11.top/uploads/...","size":49948}
+curl -I https://api.lin11.top/uploads/202611/1793863675-te9fn1.jpg   # 200 image/jpeg
+# 菜品 CRUD：新增 200(id=9) → 顾客端 /dishes 可见 → PATCH 下架 200 → DELETE 200
+```
+
+负向用例：未带 token → 401；上传 `.txt` → 400「只支持图片文件」；>5MB → 400。
+
+### 17.5 注意
+
+- 微信公众平台必须把域名同时加到 **uploadFile 合法域名**，否则 `wx.uploadFile` 报
+  `url not in domain list`（request 域名只管 `wx.request`，两个是分开的）
+- 小程序里暂不支持编辑「规格（面条/辣度等）」，改规格仍需网页后台
+- 上传目录 `server/uploads` 不在 git 里，**迁移服务器时要单独搬**
