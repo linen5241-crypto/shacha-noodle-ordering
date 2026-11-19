@@ -151,6 +151,17 @@ if [ "$(node_major)" -lt 20 ]; then
   [ -n "${NODE_TARBALL}" ] || die "取不到 Node 24 文件名（网络不通？）"
   curl -fsSL "https://nodejs.org/dist/latest-v24.x/${NODE_TARBALL}" | tar -xJ -C /usr/local --strip-components=1
   hash -r
+elif [ "$PKG" != "apt" ] && [ "$(node_major)" -lt 24 ]; then
+  # RHEL 系的 AppStream nodejs 带 epoch 1，会盖掉 NodeSource 的 24（实测装成 20.20.2）。
+  # 开发环境是 24，这里统一到 24，避免「本地能跑、线上不行」。
+  warn "仓库里的 node 是 $(node -v)，统一换成官方 Node 24"
+  NODE_TARBALL="$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | awk '/linux-x64\.tar\.xz$/ {print $2; exit}')"
+  if [ -n "${NODE_TARBALL}" ] \
+     && curl -fsSL "https://nodejs.org/dist/latest-v24.x/${NODE_TARBALL}" | tar -xJ -C /usr/local --strip-components=1; then
+    hash -r
+  else
+    warn "Node 24 装不上，沿用仓库的 $(node -v)（>=20 可用，但要留意与开发环境差异）"
+  fi
 fi
 [ "$(node_major)" -ge 20 ] || die "Node 安装失败，请手工装 Node 24 后重跑"
 echo "Node $(node -v) / npm $(npm -v)"
@@ -176,11 +187,22 @@ done
 [ -n "${MYSQL_ROOT_CMD}" ] || die "root 连不上数据库（新装 MySQL 可能需要 mysql_secure_installation 或等待初始化）"
 echo "数据库服务：${MYSQL_SVC}　版本：$(${MYSQL_ROOT_CMD} -N -e 'select version()')"
 
-# 幂等：已有 .env 就沿用它里面的密码，避免重跑把库密码改掉
+# 幂等：已有 .env 就沿用它里面的配置；但**必须先验证它真能连上库**——
+# 从别的机器拷来的 .env（比如本机开发库 food_order_review）直接沿用，initDb 会连错库被拒。
 if [ -f "${ENV_FILE}" ]; then
-  EXISTING_PASS="$(grep -E '^DB_PASSWORD=' "${ENV_FILE}" | head -1 | cut -d= -f2- || true)"
-  [ -n "${EXISTING_PASS}" ] && DB_PASS="${EXISTING_PASS}"
-  echo "检测到已有 .env，沿用其数据库密码"
+  env_get() { grep -E "^$1=" "${ENV_FILE}" | head -1 | cut -d= -f2- || true; }
+  E_USER="$(env_get DB_USER)"; E_PASS="$(env_get DB_PASSWORD)"
+  E_NAME="$(env_get DB_NAME)"; E_HOST="$(env_get DB_HOST)"; E_PORT="$(env_get DB_PORT)"
+  E_HOST="${E_HOST:-127.0.0.1}"; E_PORT="${E_PORT:-3306}"
+  if [ -n "${E_USER}" ] && [ -n "${E_NAME}" ] \
+     && mysql -h "${E_HOST}" -P "${E_PORT}" -u "${E_USER}" -p"${E_PASS}" -e "use \`${E_NAME}\`" >/dev/null 2>&1; then
+    DB_USER="${E_USER}"; DB_NAME="${E_NAME}"; DB_PASS="${E_PASS}"
+    echo "已有 .env 的数据库连接可用，沿用其配置"
+  else
+    warn "已有 .env 连不上数据库（DB_USER=${E_USER:-?} DB_NAME=${E_NAME:-?}），像是从别的机器拷来的"
+    warn "已备份为 ${ENV_FILE}.bak.* 并重新生成"
+    mv -f "${ENV_FILE}" "${ENV_FILE}.bak.$(date +%Y%m%d%H%M%S)"
+  fi
 fi
 if [ -z "${DB_PASS}" ]; then
   DB_PASS="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"

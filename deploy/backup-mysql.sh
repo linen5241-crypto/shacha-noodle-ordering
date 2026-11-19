@@ -48,7 +48,7 @@ CNF
 
 echo "[$(date '+%F %T')] 备份 ${DB_NAME} → ${OUT}"
 mysqldump --defaults-extra-file="${CNF}" \
-  --single-transaction --quick --routines --events \
+  --single-transaction --quick --routines --events --no-tablespaces \
   --default-character-set=utf8mb4 "${DB_NAME}" | gzip > "${OUT}"
 
 # 校验：dump 不能是空的，且必须含建表语句

@@ -176,6 +176,7 @@ df -h; free -h                          # 磁盘/内存水位（40G 盘）
 
 | 现象 | 原因 / 处理 |
 |---|---|
+| 外网打不开、`curl` 秒断（连接被 reset），但服务器上 `curl 127.0.0.1` 正常 | **安全组没放行 80/443**。实测：只放行 22 和 8443 时，80/443 一律被拒（TCP 能连上、发请求即 RST）。去控制台补入方向规则 |
 | 后台 **403** | SELinux：`getenforce`；`chcon -R -t httpd_sys_content_t /srv/food/admin/dist`；`semanage fcontext -a` |
 | **502** | API 没起来：`pm2 logs shacha-api --lines 50`；多半 `.env` 数据库密码不对 |
 | 502 + `Permission denied` 连 3000 | SELinux 没开 `httpd_can_network_connect`：`setsebool -P httpd_can_network_connect 1` |
