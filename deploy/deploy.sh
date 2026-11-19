@@ -386,6 +386,8 @@ server {
     location = /api/v1/merchant/auto-login  { limit_req zone=shacha_login burst=20 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
     location = /api/v1/merchant/send-code   { limit_req zone=shacha_code  burst=2  nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
     location = /api/v1/merchant/login       { limit_req zone=shacha_code  burst=5  nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
+    # 密码登录：爆破重点，跟验证码同一个严格档
+    location = /api/v1/merchant/login-password { limit_req zone=shacha_code burst=5 nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
     # 网页后台登录（默认账号 admin，是爆破重点）
     location = /api/v1/admin/login          { limit_req zone=shacha_code  burst=5  nodelay; include /etc/nginx/snippets/shacha-proxy.conf; }
 

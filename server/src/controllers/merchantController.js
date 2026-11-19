@@ -1,7 +1,9 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const db = require('../config/db');
+const bcrypt = require('bcryptjs');
 const wxAuth = require('../services/wxAuth');
+const sms = require('../services/sms');
 
 const CODE_TTL_SECONDS = 300;
 const MAX_ATTEMPTS_PER_HOUR = 8;
@@ -49,20 +51,56 @@ async function sendCode(req, res) {
     [phone, code, CODE_TTL_SECONDS]
   );
 
-  // 未接入短信服务时，把验证码直接返回（仅开发/内网可用）。
-  // 生产环境配置了短信通道后，这里不会返回 devCode。
-  const smsEnabled = Boolean(process.env.SMS_PROVIDER);
-  if (!smsEnabled) {
-    console.log('[merchant] dev verification code for ' + phone + ': ' + code);
+  // 配了短信通道就真发；没配则走开发模式（验证码直接回给页面，仅内网自测用）
+  if (sms.isConfigured()) {
+    const r = await sms.sendCode(phone, code);
+    if (!r.ok) {
+      return res.status(502).json({ code: 502, message: '短信发送失败：' + (r.error || '未知原因') });
+    }
     return res.json({
       code: 0,
-      data: { sent: true, devCode: code, ttl: CODE_TTL_SECONDS, sms: false },
-      message: '开发模式：短信未接入，验证码已返回'
+      data: { sent: true, ttl: CODE_TTL_SECONDS, sms: true },
+      message: '验证码已发送'
     });
   }
 
-  // TODO: 接入短信服务商（阿里云/腾讯云）后在此发送
-  return res.json({ code: 0, data: { sent: true, ttl: CODE_TTL_SECONDS, sms: true }, message: 'ok' });
+  console.log('[merchant] dev verification code for ' + phone + ': ' + code);
+  return res.json({
+    code: 0,
+    data: { sent: true, devCode: code, ttl: CODE_TTL_SECONDS, sms: false },
+    message: '开发模式：短信未接入，验证码已返回'
+  });
+}
+
+/**
+ * POST /merchant/login-password  body:{phone, password}
+ *
+ * 商家用「手机号 + 密码」登录，不需要短信。
+ * 密码就是网页后台那个 admins.password_hash，两边共用同一套密码，
+ * 改了后台密码这里跟着变（scripts/set-admin-password.js）。
+ */
+async function loginWithPassword(req, res) {
+  const body = req.body || {};
+  const phone = String(body.phone || '').trim();
+  const password = String(body.password || '');
+
+  if (!/^1\d{10}$/.test(phone)) {
+    return res.status(400).json({ code: 400, message: '手机号格式不正确' });
+  }
+  if (!password) {
+    return res.status(400).json({ code: 400, message: '请输入密码' });
+  }
+
+  const admin = await findAdminByPhone(phone);
+  if (!admin) {
+    return res.status(404).json({ code: 404, message: '该手机号未开通商家账号' });
+  }
+  if (!admin.password_hash || !bcrypt.compareSync(password, admin.password_hash)) {
+    return res.status(401).json({ code: 401, message: '手机号或密码不正确' });
+  }
+
+  const token = sign({ id: admin.id, role: 'admin' });
+  return res.json({ code: 0, data: { token, merchant: merchantOf(admin) }, message: 'ok' });
 }
 
 /** POST /merchant/login  body:{phone, code, wxCode} */
@@ -171,4 +209,4 @@ async function unbind(req, res) {
   return res.json({ code: 0, data: { unbound: true }, message: 'ok' });
 }
 
-module.exports = { sendCode, login, autoLogin, me, unbind, status, CODE_TTL_SECONDS };
+module.exports = { sendCode, login, loginWithPassword, autoLogin, me, unbind, status, CODE_TTL_SECONDS };

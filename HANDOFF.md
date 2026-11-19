@@ -836,3 +836,54 @@ curl -I https://api.lin11.top/uploads/202611/1793863675-te9fn1.jpg   # 200 image
 - `createOrder` 返回 `shortCode: "017"`（本地 mock 实例实测）
 - checkout / settings 页面结构、JS 语法校验通过
 - 订单详情 claiming 状态、列表「待店家确认」沿用上一节改动
+
+---
+
+## 19. 2026-11-19 登录方式：商家密码登录 + 短信通道（阿里云）
+
+### 19.1 现状盘点
+
+| 角色 | 登录方式 | 是否需要用户操作 |
+|---|---|---|
+| 顾客 | `wx.login` 静默换 openid | **零操作**（结算时手填一个手机号做联系用） |
+| 商家 | 手机号 + 验证码（开发模式下验证码直接显示） | 需要验证码 |
+| 商家（已绑定微信） | `auto-login` | 零操作（打开即进接单台） |
+
+### 19.2 新增：商家「密码登录」
+
+`POST /api/v1/merchant/login-password {phone, password}`
+→ 与 `admins.password_hash` 比对（就是网页后台那个密码），不需要短信、不需要外部服务。
+
+小程序登录页顶部加「密码登录 / 验证码登录」切换，默认密码登录；
+密码登录也进了 Nginx 严格限流档（5 次/分，burst 5）。
+
+改密码：`ADMIN_PASSWORD='新密码' node scripts/set-admin-password.js admin`
+（网页后台与小程序商家端共用一个密码）
+
+### 19.3 短信通道（阿里云，写好待配置）
+
+`server/src/services/sms.js`：手写阿里云 RPC 签名（HMAC-SHA1，不依赖 SDK），
+`SMS_PROVIDER=aliyun` + 四项配置齐全才真的发；否则维持开发模式返回 `devCode`。
+
+配置项（`.env`）：
+
+```ini
+SMS_PROVIDER=aliyun
+SMS_ACCESS_KEY_ID=...
+SMS_ACCESS_KEY_SECRET=...
+SMS_SIGN_NAME=沙茶面            # 阿里云审核通过的签名
+SMS_TEMPLATE_CODE=SMS_123456    # 模板内容需含 ${code}
+SMS_TEMPLATE_PARAM_NAME=code
+SMS_REGION=cn-hangzhou
+```
+
+注意：阿里云对**业务失败也返回 HTTP 200**，必须看响应里的 `Code`（`OK` 才算成功）；
+发送失败时接口返回 502，且**不会**把验证码回给前端。
+
+> 未验证项：没有真实 AccessKey，签名/模板也没申请，所以只验证到「未配置时回退开发模式」。
+> 配好后先点一次「获取验证码」，看短信是否收到，再跑 `e2e-merchant`。
+
+### 19.4 微信手机号快速验证组件（暂不可用）
+
+顾客结算时想「一键用微信手机号」需要 `getPhoneNumber` 组件，前提是**小程序主体已认证**
+（个体户/企业营业执照），并按次计费（约 0.03 元/次）。当前是个人未认证主体，用不了。

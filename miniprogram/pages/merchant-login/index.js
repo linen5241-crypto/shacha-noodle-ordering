@@ -1,16 +1,22 @@
 const merchant = require('../../utils/merchant');
+const config = require('../../utils/config');
 
 Page({
   data: {
+    mode: 'password',        // password | code
     phone: '',
+    password: '',
     code: '',
     devCode: '',
     countdown: 0,
     sending: false,
     logging: false,
     error: '',
-    checking: true
+    checking: true,
+    smsMode: false,          // 服务端是否已配短信通道（false 时验证码直接显示）
+    adminUrl: String(config.PROD_URL || '').replace(/\/api\/v1\/?$/, '')
   },
+
   onLoad() {
     // 已登录直接进接单页
     if (merchant.isLoggedIn()) {
@@ -22,7 +28,8 @@ Page({
   onUnload() {
     if (this._timer) clearInterval(this._timer);
   },
-  /** 微信已绑定过商家账号则免登录 */
+
+  /** 微信已绑定过商家账号则免登录（不用密码也不用验证码） */
   tryAutoLogin() {
     merchant.wxCode()
       .then((code) => merchant.autoLogin(code))
@@ -34,8 +41,17 @@ Page({
         this.setData({ checking: false });
       });
   },
+
+  switchMode(e) {
+    const mode = e.currentTarget.dataset.mode;
+    if (mode === this.data.mode) return;
+    this.setData({ mode, error: '' });
+  },
+
   onPhone(e) { this.setData({ phone: e.detail.value }); },
+  onPassword(e) { this.setData({ password: e.detail.value }); },
   onCode(e) { this.setData({ code: e.detail.value }); },
+
   sendCode() {
     if (this.data.countdown > 0 || this.data.sending) return;
     const phone = String(this.data.phone || '').trim();
@@ -46,14 +62,19 @@ Page({
     this.setData({ sending: true, error: '' });
     merchant.sendCode(phone)
       .then((r) => {
-        this.setData({ sending: false, devCode: r && r.devCode ? r.devCode : '' });
+        const hasCode = r && r.devCode;
+        this.setData({ sending: false, devCode: hasCode ? r.devCode : '', smsMode: !hasCode });
         this.startCountdown(60);
-        wx.showToast({ title: r && r.devCode ? '开发模式：验证码已显示' : '验证码已发送', icon: 'none' });
+        wx.showToast({
+          title: hasCode ? '开发模式：验证码已显示' : '验证码已发送到手机',
+          icon: 'none'
+        });
       })
       .catch((e) => {
         this.setData({ sending: false, error: (e && e.message) || '发送失败' });
       });
   },
+
   startCountdown(sec) {
     this.setData({ countdown: sec });
     if (this._timer) clearInterval(this._timer);
@@ -63,10 +84,28 @@ Page({
       else this.setData({ countdown: n });
     }, 1000);
   },
+
   submit() {
     const phone = String(this.data.phone || '').trim();
-    const code = String(this.data.code || '').trim();
     if (!/^1\d{10}$/.test(phone)) return this.setData({ error: '请输入正确手机号' });
+
+    if (this.data.mode === 'password') {
+      const password = String(this.data.password || '');
+      if (!password) return this.setData({ error: '请输入密码' });
+      this.setData({ logging: true, error: '' });
+      merchant.loginWithPassword(phone, password)
+        .then((data) => {
+          merchant.setAuth(data.token, data.merchant);
+          this.setData({ logging: false });
+          wx.reLaunch({ url: '/pages/merchant-orders/index' });
+        })
+        .catch((e) => {
+          this.setData({ logging: false, error: (e && e.message) || '登录失败' });
+        });
+      return;
+    }
+
+    const code = String(this.data.code || '').trim();
     if (!code) return this.setData({ error: '请输入验证码' });
     this.setData({ logging: true, error: '' });
     merchant.wxCode()

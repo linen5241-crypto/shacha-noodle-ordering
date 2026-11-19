@@ -63,6 +63,8 @@ const merchant = {
   isLoggedIn,
   sendCode: (phone) => request('POST', '/merchant/send-code', { phone }),
   login: (phone, code, code2) => request('POST', '/merchant/login', { phone, code, wxCode: code2 }),
+  /** 密码登录：不需要短信，密码就是网页后台的密码 */
+  loginWithPassword: (phone, password) => request('POST', '/merchant/login-password', { phone, password }),
   autoLogin: (code) => request('POST', '/merchant/auto-login', { wxCode: code }),
   me: () => request('GET', '/merchant/me'),
   unbind: () => request('POST', '/merchant/unbind'),
