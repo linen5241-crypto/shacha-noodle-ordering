@@ -22,6 +22,7 @@
 #   ENABLE_UFW=1              仅 Debian 系：同时启用 ufw（默认只配规则，防锁死 SSH）
 #   SKIP_BUILD=1              跳过后台构建（已有 dist 时）
 #   SKIP_GIT=1                跳过「拉取/更新代码」（代码已手工上传时用）
+#   ADMIN_PASSWORD=...        部署时顺手把后台 admin 密码设成这个（≥8 位）
 #
 # 修过的历史坑：
 #   - 原脚本是 CRLF 换行，Linux 上 `set -euo pipefail` 直接报 invalid option name
@@ -298,6 +299,10 @@ npm ci --omit=dev --no-audit --no-fund 2>/dev/null || npm install --omit=dev --n
 log "8/15 建表 + 种子 + 迁移"
 node scripts/initDb.js || warn "initDb 失败（可能已初始化过，继续）"
 node scripts/migrate.js
+# 想要一次就把后台密码设成自己的，部署时带上 ADMIN_PASSWORD=...
+if [ -n "${ADMIN_PASSWORD:-}" ]; then
+  ADMIN_PASSWORD="${ADMIN_PASSWORD}" node scripts/set-admin-password.js admin || warn "设置后台密码失败，稍后手工：node scripts/set-admin-password.js admin"
+fi
 
 # ---------------------------------------------------------------- 7. 后台
 if [ "${SKIP_BUILD}" != "1" ] || [ ! -f "${ADMIN_DIST}/index.html" ]; then
