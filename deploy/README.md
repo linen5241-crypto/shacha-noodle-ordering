@@ -71,6 +71,7 @@ curl -o /dev/null -w '%{http_code}\n' -H "Host: api.lin11.top" http://127.0.0.1/
 | 变量 | 作用 |
 |---|---|
 | `DOMAIN` | 对外域名，默认 `api.lin11.top` |
+| `SERVER_ALIASES` | 额外 server_name（空格分隔）。填服务器公网 IP，就能 `http://<IP>/` 直接打开后台，而且**不用抢全局 default_server**（共用服务器时必备） |
 | `WX_APP_SECRET` | 小程序 AppSecret；**不填则小程序登录一律 401**（fail-closed 设计） |
 | `LETSENCRYPT_EMAIL` | 填了才自动签 HTTPS（域名必须已指向本机） |
 | `ENABLE_UFW=1` | 仅 Debian 系：同时启用 ufw |

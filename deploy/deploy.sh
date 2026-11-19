@@ -11,6 +11,9 @@
 #
 # 可用环境变量：
 #   DOMAIN=api.lin11.top     对外域名
+#   SERVER_ALIASES="..."     额外 server_name（空格分隔），例如服务器公网 IP：
+#                            SERVER_ALIASES=59.110.41.32 —— 这样 http://<IP>/ 也能打开后台，
+#                            不需要去抢全局 default_server（共用服务器时不要抢）
 #   WX_APP_SECRET=...        小程序 AppSecret（不填则小程序登录一律 401，fail-closed 设计）
 #   LETSENCRYPT_EMAIL=...    填了就自动申请 HTTPS（域名必须已解析到本机）
 #   DB_PASS=...               数据库密码（不填则生成，记在 /root/shacha-credentials.txt）
@@ -29,6 +32,7 @@
 set -Eeuo pipefail
 
 DOMAIN="${DOMAIN:-api.lin11.top}"
+SERVER_ALIASES="${SERVER_ALIASES:-}"
 APP_DIR="${APP_DIR:-/srv/food}"
 REPO="${REPO:-https://github.com/linen5241-crypto/shacha-noodle-ordering.git}"
 BRANCH="${BRANCH:-main}"
@@ -308,25 +312,20 @@ if [ "$PKG" = "apt" ]; then
   NGINX_SITE="/etc/nginx/sites-available/shacha"
   NGINX_ENABLED="/etc/nginx/sites-enabled/shacha"
   rm -f /etc/nginx/sites-enabled/default
-  LISTEN_EXTRA=""
 else
   NGINX_SITE="/etc/nginx/conf.d/shacha.conf"
   NGINX_ENABLED=""
   rm -f /etc/nginx/conf.d/default.conf
-  # RHEL 系的 nginx.conf 内联了一个听 80 的 default_server（欢迎页），
-  # 会顶掉我们的站点：去掉它的 default_server 标记，改由下面这个站点兜底
-  if [ -f /etc/nginx/nginx.conf ] && grep -qE '^[[:space:]]*listen[[:space:]]+(\[::\]:)?80[[:space:]]+default_server' /etc/nginx/nginx.conf; then
-    sed -i -E 's/^([[:space:]]*listen[[:space:]]+(\[::\]:)?80)[[:space:]]+default_server/\1/' /etc/nginx/nginx.conf
-    echo "已移除 nginx.conf 里自带的 default_server（欢迎页）"
-  fi
-  LISTEN_EXTRA=" default_server"
 fi
+# 共用服务器时不要抢全局 default_server（会顶掉别人按 IP 访问的默认站点），
+# 靠 server_name 精确匹配 + SERVER_ALIASES 里的 IP 即可
+SERVER_NAME_LINE="${DOMAIN}${SERVER_ALIASES:+ ${SERVER_ALIASES}}"
 
 cat > "${NGINX_SITE}" <<NGINX
 server {
-    listen 80${LISTEN_EXTRA};
-    listen [::]:80${LISTEN_EXTRA};
-    server_name ${DOMAIN};
+    listen 80;
+    listen [::]:80;
+    server_name ${SERVER_NAME_LINE};
 
     # 商家后台是 SPA，静态直出，不经过 Node
     root ${ADMIN_DIST};
