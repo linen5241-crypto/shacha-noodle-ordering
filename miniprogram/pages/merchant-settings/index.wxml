@@ -85,6 +85,7 @@
     <view class="ms-info" bindtap="copyMerchantPhone"><text class="ms-info-k">操作</text><text class="ms-info-v link">复制手机号</text></view>
     <view class="ms-actions">
       <view class="ms-btn danger" bindtap="logout">退出商家模式</view>
+      <view class="ms-btn" bindtap="goPrivacy">隐私政策</view>
     </view>
     <text class="ms-row-hint">退出后回到顾客点单界面；再登录需要手机号 + 验证码。</text>
   </view>

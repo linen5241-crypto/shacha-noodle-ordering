@@ -13,7 +13,8 @@
     "pages/merchant-login/index",
     "pages/merchant-orders/index",
     "pages/merchant-dishes/index",
-    "pages/merchant-settings/index"
+    "pages/merchant-settings/index",
+    "pages/privacy/index"
   ],
   "window": {
     "backgroundTextStyle": "dark",

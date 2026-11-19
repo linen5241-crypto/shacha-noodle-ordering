@@ -3,6 +3,7 @@ const api = require('../../utils/api');
 const merchant = require('../../utils/merchant');
 
 Page({
+  goPrivacy() { wx.navigateTo({ url: '/pages/privacy/index' }); },
   data: { user: null, loggedIn: false, member: null, isMerchant: false, merchantName: '' },
   onShow() {
     const u = auth.getUser();

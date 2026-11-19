@@ -2,6 +2,7 @@ const merchant = require('../../utils/merchant');
 const api = require('../../utils/api');
 
 Page({
+  goPrivacy() { wx.navigateTo({ url: '/pages/privacy/index' }); },
   data: {
     store: null,
     me: null,

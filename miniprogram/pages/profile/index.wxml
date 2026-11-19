@@ -35,6 +35,7 @@
     <view class="menu-item" bindtap="onGoOrders"><text>我的订单</text><text class="arrow">›</text></view>
     <view class="menu-item" bindtap="goPoints"><text>积分明细</text><text class="arrow">›</text></view>
     <view class="menu-item" bindtap="goAddr"><text>地址管理</text><text class="arrow">›</text></view>
+    <view class="menu-item" bindtap="goPrivacy"><text>隐私政策</text><text class="arrow">›</text></view>
     <view class="menu-item" wx:if="{{loggedIn}}" bindtap="onLogout"><text>退出登录</text><text class="arrow">›</text></view>
   </view>
 
