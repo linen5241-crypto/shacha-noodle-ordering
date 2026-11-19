@@ -34,6 +34,15 @@ async function resolveOpenid(code) {
 
 function describeMode() {
   if (mockAllowed()) return 'mock（身份不可信，仅本地开发）';
+  // MOCK_OPENID=0 但没配 AppSecret 时也是「非 mock」，此时所有微信登录都会 401，
+  // 必须说清楚，否则日志看起来像已经配好了。
+  if (!configured()) {
+    const missing = [
+      !process.env.WX_APPID && 'WX_APPID',
+      !process.env.WX_APP_SECRET && 'WX_APP_SECRET'
+    ].filter(Boolean).join('、');
+    return `real 模式但缺少 ${missing} —— 微信登录会全部 401（fail-closed）`;
+  }
   return 'real（AppSecret 已配置）';
 }
 
