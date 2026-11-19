@@ -8,8 +8,8 @@
     "start": "node src/index.js",
     "db:init": "node scripts/initDb.js",
     "db:migrate": "node scripts/migrate.js",
-    "e2e": "node scripts/e2e-api.js && node scripts/e2e-merchant.js",
-    "test": "node scripts/test-notify-signature.js && node scripts/e2e-api.js"
+    "e2e": "node scripts/e2e-api.js && node scripts/e2e-merchant.js && node scripts/e2e-edge.js",
+    "test": "node scripts/test-notify-signature.js && npm run e2e"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

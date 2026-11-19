@@ -13,8 +13,11 @@
  * 每次运行会用一个新用户(code 带时间戳)，不会污染既有用户数据。
  */
 
-const BASE = process.env.E2E_BASE || process.env.BASE_URL || 'http://localhost:3000';
-const API = BASE + '/api/v1';
+const testEnv = require('./_test-env');
+// 未显式指定后端时，由 _test-env 拉起受控测试服务（mock 身份、无推送配置）
+let BASE = process.env.E2E_BASE || process.env.BASE_URL || '';
+// 注意：BASE 要等 _test-env 拉起的服务就绪后才能确定，所以 API 也是 let
+let API = BASE ? BASE + '/api/v1' : '';
 
 let passed = 0;
 let failed = 0;
@@ -65,7 +68,10 @@ async function req(method, path, { token, body } = {}) {
 }
 
 async function main() {
-  console.log(`目标: ${BASE}`);
+  if (!BASE) BASE = await testEnv.start();
+  // 两种约定都可能：E2E_BASE 给主机名（老用法）或已含 /api/v1（_test-env 的返回）
+  API = /\/api\/v1\/?$/.test(BASE) ? BASE.replace(/\/+$/, '') : BASE + '/api/v1';
+  console.log(`目标: ${API}`);
   const health = await fetch(BASE + '/health');
   eq(health.status, 200, '健康检查 /health');
 
@@ -76,7 +82,7 @@ async function main() {
   eq(login.status, 200, 'wx-login 返回 200');
   const token = login.json && login.json.data && login.json.data.token;
   truthy(token, '拿到 JWT token');
-  if (!token) { report(); return; }
+  if (!token) { await report(); return; }
 
   const me = await req('GET', '/auth/me', { token });
   eq(me.status, 200, 'auth/me 可用');
@@ -107,7 +113,7 @@ async function main() {
   const egg = dishList.find((d) => d.name === '加蛋');
   truthy(noodle, '找到「经典沙茶面」');
   truthy(egg, '找到「加蛋」');
-  if (!noodle) { report(); return; }
+  if (!noodle) { await report(); return; }
   close(noodle.price, 18, '经典沙茶面单价 = 18');
 
   // ---------- 3. 地址 ----------
@@ -332,10 +338,11 @@ async function main() {
   truthy(logs.some((l) => l.type === 'refund'), '积分流水包含 refund 记录');
   truthy(logs.some((l) => l.points < 0), '积分流水包含负分记录');
 
-  report();
+  await report();
 }
 
-function report() {
+async function report() {
+  await testEnv.stop();
   console.log('\n' + '='.repeat(52));
   console.log(`结果: ${passed} 通过, ${failed} 失败`);
   if (failed) {

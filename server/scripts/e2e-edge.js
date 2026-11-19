@@ -8,7 +8,8 @@
  *
  * 覆盖：参数校验、越权、库存、状态机、退款科目、上传、推送配置、商家登录/改密
  */
-const BASE = process.env.E2E_BASE || 'http://localhost:3100/api/v1';
+const testEnv = require('./_test-env');
+let BASE = process.env.E2E_BASE || '';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -28,6 +29,8 @@ async function call(method, path, body, token, extraHeaders) {
 }
 
 (async () => {
+  BASE = await testEnv.start();
+
   // ---------- A. 顾客登录 ----------
   console.log('\n=== A. 顾客身份 ===');
   const noCode = await call('POST', '/auth/wx-login', {});
@@ -230,11 +233,13 @@ async function call(method, path, body, token, extraHeaders) {
   const stillUnpaid = await call('GET', '/orders/' + oid2, undefined, ut);
   eq(stillUnpaid.json.data.status, 'cancelled', '伪造回调不影响订单状态');
 
+  await testEnv.stop();
   console.log('\n====================================================');
   console.log('结果: ' + pass + ' 通过, ' + fail + ' 失败');
   if (fail) { console.log('失败项：\n- ' + failures.join('\n- ')); process.exit(1); }
   console.log('全部通过');
-})().catch((e) => {
+})().catch(async (e) => {
+  await testEnv.stop();
   console.error('脚本异常：', e);
   process.exit(1);
 });

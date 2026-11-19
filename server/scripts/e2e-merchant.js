@@ -3,7 +3,9 @@
  * 运行: node scripts/e2e-merchant.js
  */
 require('dotenv').config();
-const BASE = process.env.E2E_BASE || ('http://localhost:' + (process.env.PORT || 3000) + '/api/v1');
+const testEnv = require('./_test-env');
+// 由 _test-env 决定：显式 E2E_BASE 或自起受控服务（无推送配置）
+let BASE = process.env.E2E_BASE || ('http://localhost:' + (process.env.PORT || 3000) + '/api/v1');
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -27,6 +29,8 @@ async function call(method, path, body, token) {
 let PHONE = process.env.MERCHANT_TEST_PHONE || '';
 
 (async () => {
+  BASE = await testEnv.start();
+
   console.log('\n=== 商家登录 ===');
   const adminLogin = await call('POST', '/admin/login', { username: 'admin', password: 'admin123' });
   ok(adminLogin.status === 200 && adminLogin.json.data.token, '后台账号可登录');
@@ -113,7 +117,8 @@ let PHONE = process.env.MERCHANT_TEST_PHONE || '';
   const pauseNoAuth = await call('PUT', '/admin/store/accepting', { accepting: false });
   eq(pauseNoAuth.status, 401, '未登录不能改接单状态');
 
+  await testEnv.stop();
   console.log('\n' + '='.repeat(52));
   console.log('商家链路: ' + pass + ' 通过, ' + fail + ' 失败');
   if (fail) { failures.forEach((f) => console.log('  - ' + f)); process.exit(1); }
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch(async (e) => { await testEnv.stop(); console.error(e); process.exit(1); });
