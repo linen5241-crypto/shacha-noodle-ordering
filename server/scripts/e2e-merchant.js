@@ -22,13 +22,21 @@ async function call(method, path, body, token) {
   return { status: res.status, json };
 }
 
-const PHONE = process.env.MERCHANT_TEST_PHONE || '13900000001';
+// 不再写死手机号：种子数据里的商家号会变（换店、换号码都会变），
+// 从 /merchant/me 现取，取不到再用老默认值兜底。
+let PHONE = process.env.MERCHANT_TEST_PHONE || '';
 
 (async () => {
   console.log('\n=== 商家登录 ===');
   const adminLogin = await call('POST', '/admin/login', { username: 'admin', password: 'admin123' });
   ok(adminLogin.status === 200 && adminLogin.json.data.token, '后台账号可登录');
   const adminToken = adminLogin.json.data.token;
+
+  if (!PHONE) {
+    const me = await call('GET', '/merchant/me', null, adminToken);
+    PHONE = (me.json && me.json.data && me.json.data.phone) || '13900000001';
+  }
+  console.log('  测试商家手机号:', PHONE);
 
   const stranger = await call('POST', '/merchant/send-code', { phone: '13000000000' });
   eq(stranger.status, 404, '未开通商家账号的手机号被拒');

@@ -40,7 +40,11 @@ Page({
   loadOrders() {
     api.getOrders(this.data.activeTab).then((list) => {
       const arr = (list || []).map((o) => Object.assign({}, o, {
-        statusLabel: STATUS_MAP[o.status] || o.status,
+        // 顾客点过「我已付款」但店家还没确认：显示「待店家确认」，别让人以为钱没付
+        statusLabel: (o.payStatus === 'claiming' && o.status === 'pending')
+          ? '待店家确认'
+          : (STATUS_MAP[o.status] || o.status),
+        claiming: o.payStatus === 'claiming',
         createdAtText: fmtTime(o.createdAt),
         fulfillmentText: fulfillment.labelOf(o.fulfillmentType)
       }));

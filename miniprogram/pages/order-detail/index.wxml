@@ -46,13 +46,20 @@
     <view class="info-row" wx:if="{{order.remark}}"><text class="info-label">备注</text><text class="info-value">{{order.remark}}</text></view>
   </view>
 
+  <!-- 顾客点过「我已付款」后：等待提示放在正文里，
+       不要塞进底部固定操作条（那是 flex 按钮栏，长文字会把按钮挤没） -->
+  <view wx:if="{{order.payStatus==='claiming' && order.status!=='cancelled'}}" class="pay-waiting-card">
+    <text class="pay-waiting-emoji">⏳</text>
+    <view class="pay-waiting-body">
+      <text class="pay-waiting-title">已通知店家</text>
+      <text class="pay-waiting-desc">等店家确认收款后，订单会自动变成「待接单」</text>
+    </view>
+  </view>
+
   <view class="actions">
     <!-- 只有真的还没付款才显示「去付款」；顾客点过「我已付款」后（claiming）
-         这里换成等待提示，否则会把顾客又推回付款页 -->
+         这里不再出现，否则会把顾客又推回付款页 -->
     <view wx:if="{{order.needPay && order.status!=='cancelled'}}" class="btn-primary" bindtap="goPay">去付款</view>
-    <view wx:if="{{order.payStatus==='claiming' && order.status!=='cancelled'}}" class="pay-waiting">
-      已通知店家，等店家确认收款后会自动变成「待接单」
-    </view>
     <view wx:if="{{order.status==='pending'||order.status==='paid'}}" class="btn-danger" bindtap="onCancelTap">取消订单</view>
   </view>
   <view style="height:40rpx;"></view>

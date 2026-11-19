@@ -31,6 +31,8 @@ async function list(req, res) {
     tableNo: row.table_no,
     totalAmount: Number(row.total_amount),
     status: row.status,
+    // 列表也要带收款状态：顾客点过「我已付款」后列表应显示「待店家确认」而不是「待支付」
+    payStatus: row.pay_status,
     createdAt: row.created_at,
     itemsCount: row.items_count
   }));
