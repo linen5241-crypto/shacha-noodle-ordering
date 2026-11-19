@@ -1,3 +1,5 @@
+const auth = require('./utils/auth');
+
 App({
   /**
    * 扫码点餐：桌号从入口参数带入
@@ -8,11 +10,22 @@ App({
   onLaunch(options) {
     this.applyTableFromOptions(options);
     this.enterMerchantIfNeeded(options);
+    this.silentLogin();
   },
   onShow(options) {
     // 已在运行的小程序再次扫码进入，同样要更新桌号
     this.applyTableFromOptions(options);
     this.enterMerchantIfNeeded(options);
+  },
+
+  /**
+   * 顾客身份是静默的：wx.login 拿 code → 服务端换 openid → 自动建号/复用账号。
+   * 没有任何授权弹窗，用户也不用输手机号。
+   * 以前只在「结算页」才触发，导致刚打开小程序就看订单/积分会没身份，这里提前到启动时。
+   */
+  silentLogin() {
+    if (this.hasMerchantToken()) return; // 商家模式下不建顾客号
+    auth.ensureLogin().catch(() => { /* 静默失败；结算页还会再试一次 */ });
   },
 
   /**

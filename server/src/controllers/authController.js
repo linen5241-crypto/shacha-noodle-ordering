@@ -38,12 +38,18 @@ async function wxLogin(req, res) {
   });
 }
 
+/**
+ * POST /auth/bind-phone  body:{code}
+ *
+ * 原本这里把手机号写死成 13800138000（占位实现），谁调用都会变成这个号，
+ * 等于把「绑定手机号」做成假的。现在明确返回未接入，等主体认证后换用
+ * 微信「手机号快速验证组件」（wx.getPhoneNumber → 服务端换手机号）再实现。
+ */
 async function bindPhone(req, res) {
-  const { code } = req.body || {};
-  if (!code) return res.status(400).json({ code: 400, message: 'code is required' });
-  const phone = '13800138000';
-  await db.query('UPDATE users SET phone = ? WHERE id = ?', [phone, req.user.id]);
-  return res.json({ code: 0, data: { phone }, message: 'ok' });
+  return res.status(501).json({
+    code: 501,
+    message: '手机号绑定未接入：需要小程序主体认证后接微信「手机号快速验证组件」；当前请在结算页手填手机号'
+  });
 }
 
 async function me(req, res) {
