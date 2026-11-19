@@ -3,11 +3,17 @@ const auth = require('../../utils/auth');
 const cart = require('../../utils/cart');
 const fulfillment = require('../../utils/fulfillment');
 
+// 桌号下拉选项（A1–A9）。扫桌面码带入其它桌号时会自动补进这个列表。
+const TABLE_OPTIONS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9'];
+
 Page({
   data: {
     modes: fulfillment.modes(),
     fulfillmentType: fulfillment.DEFAULT,
     tableNo: '',
+    tableOptions: TABLE_OPTIONS,
+    tableIndex: -1,
+    tableFromScan: false,
     addresses: [],
     addressLabels: [],
     addressIndex: 0,
@@ -24,14 +30,21 @@ Page({
     memberDiscount: 1,
     memberLevelName: '',
     memberDiscountText: '',
-    discountEstimate: '0.00'
+    discountEstimate: '0.00',
+    // 下单后立即弹出的收款码弹层
+    payPopup: false,
+    payOrderId: null,
+    payAmount: '0.00',
+    payShortCode: '',
+    payQr: '',
+    payTip: '',
+    payTableText: '',
+    payClaiming: false
   },
   onLoad() {
     // 沿用点单页选定的取餐方式；默认堂食。桌号由扫桌面二维码自动带入
-    this.setData({
-      fulfillmentType: fulfillment.current(),
-      tableNo: wx.getStorageSync('tableNo') || ''
-    });
+    this.setData({ fulfillmentType: fulfillment.current() });
+    this.syncTable(wx.getStorageSync('tableNo') || '');
     auth.ensureLogin().then(() => {
       this.loadAddresses();
       this.loadStore();
@@ -44,9 +57,27 @@ Page({
     if (this._inited) {
       this.loadAddresses();
       const t = wx.getStorageSync('tableNo') || '';
-      if (t !== this.data.tableNo) this.setData({ tableNo: t });
+      if (t && t !== this.data.tableNo) this.syncTable(t);
     }
     this._inited = true;
+  },
+
+  /** 把桌号写进下拉选项并选中（扫码带入 A12 这类也会自动加进列表） */
+  syncTable(value) {
+    const v = String(value || '').trim();
+    if (!v) {
+      this.setData({ tableNo: '', tableIndex: -1, tableFromScan: false });
+      return;
+    }
+    const options = (this.data.tableOptions || []).slice();
+    let idx = options.indexOf(v);
+    if (idx < 0) {
+      options.push(v);
+      options.sort((a, b) => String(a).localeCompare(String(b), 'zh-Hans-CN', { numeric: true }));
+      idx = options.indexOf(v);
+    }
+    const scanned = String(wx.getStorageSync('tableNo') || '') === v;
+    this.setData({ tableNo: v, tableOptions: options, tableIndex: idx, tableFromScan: scanned });
   },
   loadAddresses() {
     api.getAddresses().then((list) => {
@@ -90,8 +121,11 @@ Page({
     fulfillment.setCurrent(type);
     this.recompute();
   },
-  onTableInput(e) {
-    this.setData({ tableNo: e.detail.value });
+  onTableChange(e) {
+    const idx = Number(e.detail.value);
+    const options = this.data.tableOptions || [];
+    const v = options[idx] || '';
+    this.setData({ tableNo: v, tableIndex: idx, tableFromScan: false });
   },
   onAddrChange(e) {
     const idx = Number(e.detail.value);
@@ -145,11 +179,49 @@ Page({
     api.createOrder(payload).then((res) => {
       cart.clear();
       wx.hideLoading();
-      // 线下收款流程：提交后进入付款页（长按识别收款码），
-      // 店家在接单台确认收款后才进入制作。
-      wx.redirectTo({ url: '/pages/pay/index?id=' + res.orderId });
+      // 下单成功立刻弹收款码：顾客长按识别 → 微信付款，不用再跳一个页面
+      const store = this.data.store || {};
+      this.setData({
+        payPopup: true,
+        payOrderId: res.orderId,
+        payAmount: Number(res.totalAmount || this.data.payable || 0).toFixed(2),
+        payShortCode: res.shortCode || '',
+        payQr: store.paymentQr || '',
+        payTip: store.paymentTip || '',
+        payTableText: fulfillmentType === 'dinein' ? ('桌号 ' + tableNo) : '外带自取',
+        payClaiming: false
+      });
     }).catch(() => {
       wx.hideLoading();
     });
+  },
+
+  /** 顾客点「我已经付款了」 */
+  claimed() {
+    if (this.data.payClaiming) return;
+    this.setData({ payClaiming: true });
+    api.claimPaid(this.data.payOrderId)
+      .then(() => {
+        this.setData({ payClaiming: false, payPopup: false });
+        wx.showToast({ title: '已通知店家', icon: 'success' });
+        setTimeout(() => {
+          wx.redirectTo({ url: '/pages/order-detail/index?id=' + this.data.payOrderId });
+        }, 600);
+      })
+      .catch((e) => {
+        this.setData({ payClaiming: false });
+        wx.showToast({ title: (e && e.message) || '提交失败', icon: 'none' });
+      });
+  },
+
+  closePopup() {
+    if (!this.data.payPopup) return;
+    this.setData({ payPopup: false });
+    wx.redirectTo({ url: '/pages/order-detail/index?id=' + this.data.payOrderId });
+  },
+
+  previewQr() {
+    if (!this.data.payQr) return;
+    wx.previewImage({ urls: [this.data.payQr] });
   }
 });

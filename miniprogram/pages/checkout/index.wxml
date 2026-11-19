@@ -10,12 +10,17 @@
     </view>
   </view>
 
-  <!-- 堂食：桌号（扫桌面二维码自动带入，也可手填） -->
+  <!-- 堂食：桌号（下拉选择 A1–A9；扫桌面二维码会自动带入并补进选项） -->
   <view class="card" wx:if="{{fulfillmentType==='dinein'}}">
     <view class="section-title">桌号</view>
     <view class="field-row">
-      <input class="input table-input" value="{{tableNo}}" bindinput="onTableInput" placeholder="请填写桌号，如 A12" maxlength="16" />
-      <text class="table-hint">{{tableNo ? '已带入' : '扫码可自动填写'}}</text>
+      <picker class="table-picker" mode="selector" range="{{tableOptions}}" value="{{tableIndex}}" bindchange="onTableChange">
+        <view class="input table-input picker-like">
+          <text class="{{tableNo ? '' : 'picker-placeholder'}}">{{tableNo || '请选择桌号'}}</text>
+          <text class="picker-arrow">▾</text>
+        </view>
+      </picker>
+      <text class="table-hint">{{tableFromScan ? '扫码已带入' : '点击选择'}}</text>
     </view>
   </view>
 
@@ -71,4 +76,40 @@
     <text class="price submit-total">¥{{payable}}</text>
   </view>
   <view class="submit-btn" bindtap="onSubmit">提交订单</view>
+</view>
+
+<!-- 下单后立刻弹出的收款码：长按识别 → 微信付款 -->
+<view wx:if="{{payPopup}}" class="pay-mask"></view>
+<view wx:if="{{payPopup}}" class="pay-sheet">
+  <view class="ps-head">
+    <text class="ps-title">扫码付款</text>
+    <text class="ps-close" catchtap="closePopup">✕</text>
+  </view>
+
+  <view class="ps-amount"><text class="ps-yen">¥</text>{{payAmount}}</view>
+  <view wx:if="{{payShortCode}}" class="ps-code">付款备注填 <text class="ps-code-num">{{payShortCode}}</text>（方便对账，不填也行）</view>
+  <text class="ps-table">{{payTableText}}</text>
+
+  <block wx:if="{{payQr}}">
+    <image
+      class="ps-qr"
+      src="{{payQr}}"
+      mode="aspectFit"
+      show-menu-by-longpress="{{true}}"
+      bindtap="previewQr"
+    />
+    <text class="ps-hint">长按上面的二维码 →「识别图中二维码」→ 输入金额付款</text>
+    <text class="ps-tip">{{payTip}}</text>
+  </block>
+  <block wx:else>
+    <view class="ps-noqr">
+      <text class="ps-noqr-title">请到柜台付款</text>
+      <text class="ps-noqr-desc">店家还没上传收款码</text>
+    </view>
+  </block>
+
+  <view class="ps-actions">
+    <view class="ps-btn ghost" catchtap="closePopup">稍后付款</view>
+    <view class="ps-btn primary" catchtap="claimed">{{payClaiming ? '提交中…' : '我已经付款了'}}</view>
+  </view>
 </view>

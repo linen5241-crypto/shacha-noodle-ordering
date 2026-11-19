@@ -71,3 +71,4 @@
 }
 .ms-badge.on { background: #E6F4EA; color: #1E7B3C; }
 .ms-badge.off { background: #FDECEA; color: #B3261E; }
+.ms-strong { font-weight: 600; color: #B87500; }

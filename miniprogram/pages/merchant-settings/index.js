@@ -11,6 +11,7 @@ Page({
     toggling: false,
     saving: false,
     loading: true,
+    uploadingQr: false,
     // 新单推送
     notify: { webhook: '', pushplus: '', configured: false, source: '' },
     notifySaving: false,
@@ -114,6 +115,32 @@ Page({
 
   onQr(e) { this.setData({ paymentQr: e.detail.value }); },
   onTip(e) { this.setData({ paymentTip: e.detail.value }); },
+
+  /** 直接选图上传收款码（不用先去图床传好再粘地址） */
+  uploadQr() {
+    if (this.data.uploadingQr) return;
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sizeType: ['compressed'],
+      success: (res) => {
+        const file = (res.tempFiles || [])[0];
+        if (!file) return;
+        this.setData({ uploadingQr: true });
+        merchant.uploadImage(file.tempFilePath)
+          .then((data) => {
+            const url = data.fullUrl || data.url;
+            this.setData({ uploadingQr: false, paymentQr: url });
+            wx.showToast({ title: '已上传，正在保存', icon: 'none' });
+            this.savePayment();
+          })
+          .catch((err) => {
+            this.setData({ uploadingQr: false });
+            wx.showToast({ title: (err && err.message) || '上传失败', icon: 'none' });
+          });
+      }
+    });
+  },
 
   savePayment() {
     if (this.data.saving) return;

@@ -147,6 +147,8 @@ async function createOrder(userId, payload) {
     return {
       orderId: orderId,
       orderNo: orderNo,
+      // 前端下单后立刻要显示「付款备注填 XXX」，所以对账码一起返回
+      shortCode: shortCode,
       fulfillmentType: fulfillmentType,
       tableNo: tableNo,
       totalAmount: payable,

@@ -795,3 +795,44 @@ curl -I https://api.lin11.top/uploads/202611/1793863675-te9fn1.jpg   # 200 image
   `url not in domain list`（request 域名只管 `wx.request`，两个是分开的）
 - 小程序里暂不支持编辑「规格（面条/辣度等）」，改规格仍需网页后台
 - 上传目录 `server/uploads` 不在 git 里，**迁移服务器时要单独搬**
+
+---
+
+## 18. 2026-11-19 顾客下单即弹收款码 / 桌号下拉 / 收款码直接上传
+
+### 18.1 下单后立刻弹出收款码（不跳页）
+
+`pages/checkout` 提交订单成功后不再 `redirectTo` 付款页，而是在当前页弹出居中弹层：
+
+- 大字金额 + 对账码（「付款备注填 017」）
+- 收款码图片 `show-menu-by-longpress` → 顾客**长按 → 识别图中二维码 → 直接付款**
+- 两个按钮：「我已经付款了」（认领后跳订单详情）、「稍后付款」（关闭弹层跳订单详情）
+- 没配收款码时弹层显示「请到柜台付款」
+
+`pay` 页保留，用于订单列表里「去付款」的二次进入。
+
+配套：`orderService.createOrder` 返回值补 `shortCode`（弹层要立刻显示对账码）。
+
+### 18.2 桌号改下拉 A1–A9
+
+`pages/checkout` 桌号由输入框改成 `picker`：
+
+- 默认选项 `A1`–`A9`
+- 扫桌面码带入其它桌号（如 `A12`）时，自动补进选项并按数字排序
+- `tableFromScan` 标记来源，提示「扫码已带入 / 点击选择」
+
+### 18.3 收款码直接上传
+
+`pages/merchant-settings` 的「线下收款码」新增 **上传收款码图片** 按钮：
+
+- `wx.chooseMedia` 选图/拍照 → `POST /admin/upload` → 存 `fullUrl` → 自动 `setPayment` 落库
+- 保留手动粘贴 URL 的入口（兼容图床）
+- 预览可点开大图
+
+> 提醒：`wx.uploadFile` 需要微信后台配 **uploadFile 合法域名**（`https://api.lin11.top`）。
+
+### 18.4 验证
+
+- `createOrder` 返回 `shortCode: "017"`（本地 mock 实例实测）
+- checkout / settings 页面结构、JS 语法校验通过
+- 订单详情 claiming 状态、列表「待店家确认」沿用上一节改动

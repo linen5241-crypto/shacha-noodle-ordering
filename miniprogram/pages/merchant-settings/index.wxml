@@ -19,12 +19,17 @@
   <!-- 线下收款码 -->
   <view class="ms-card">
     <view class="ms-card-title">线下收款码</view>
-    <text class="ms-row-hint">顾客会在付款页看到这张图，长按识别付款。填图片地址（https 开头），留空则显示「请到柜台付款」。</text>
-    <input class="ms-input" value="{{paymentQr}}" placeholder="https://..." bindinput="onQr" />
+    <text class="ms-row-hint">顾客提交订单后会看到这张图，<text class="ms-strong">长按识别</text>就能付款。直接上传微信收款码截图即可。</text>
+    <view class="ms-actions">
+      <view class="ms-btn primary" bindtap="uploadQr">{{uploadingQr ? '上传中…' : (paymentQr ? '重新上传收款码' : '上传收款码图片')}}</view>
+      <view wx:if="{{paymentQr}}" class="ms-btn" bindtap="previewQr">预览</view>
+    </view>
     <view wx:if="{{paymentQr}}" class="ms-qr" bindtap="previewQr">
       <image src="{{paymentQr}}" mode="aspectFit" />
-      <text class="ms-qr-hint">点一下预览</text>
+      <text class="ms-qr-hint">顾客看到的就是这张，点一下预览</text>
     </view>
+    <text class="ms-row-hint">也可以直接粘贴图片地址（https://...），留空则顾客看到「请到柜台付款」</text>
+    <input class="ms-input" value="{{paymentQr}}" placeholder="https://..." bindinput="onQr" />
     <text class="ms-row-hint">付款提示文案</text>
     <input class="ms-input" value="{{paymentTip}}" placeholder="例如：付款时请备注桌号和金额" bindinput="onTip" />
     <view class="ms-actions">
