@@ -103,6 +103,11 @@
       bindtap="previewQr"
     />
     <text class="ps-hint">长按上面的二维码 →「识别图中二维码」→ 输入金额付款</text>
+    <text class="ps-tip">长按没有「识别图中二维码」？微信对个人收款码不提供该功能，用下面这条：</text>
+    <view class="ps-fallback">
+      <view class="ps-fb-btn" catchtap="saveQr">保存收款码到相册</view>
+      <text class="ps-fb-text">保存后打开微信「扫一扫」→ 右上角「相册」→ 选这张图即可付款</text>
+    </view>
     <text class="ps-tip">{{payTip}}</text>
   </block>
   <block wx:else>

@@ -245,5 +245,50 @@ Page({
   previewQr() {
     if (!this.data.payQr) return;
     wx.previewImage({ urls: [this.data.payQr] });
+  },
+
+  /**
+   * 保存收款码到相册（兜底方案）。
+   * 微信对「个人收款码」图片不提供「识别图中二维码」，所以必须留一条
+   * 「保存 → 微信扫一扫 → 相册选图」的路，否则顾客付不了款。
+   */
+  saveQr() {
+    const url = this.data.payQr;
+    if (!url) return;
+    const save = (filePath) => {
+      wx.saveImageToPhotosAlbum({
+        filePath,
+        success: () => {
+          wx.showModal({
+            title: '已保存到相册',
+            content: '打开微信「扫一扫」→ 点右上角「相册」→ 选中这张收款码即可付款。付完回来点「我已经付款了」。',
+            showCancel: false
+          });
+        },
+        fail: (err) => {
+          const msg = String((err && err.errMsg) || '');
+          if (msg.indexOf('auth deny') >= 0 || msg.indexOf('auth denied') >= 0) {
+            wx.showModal({
+              title: '需要相册权限',
+              content: '保存收款码需要相册权限，去设置里打开即可。',
+              confirmText: '去设置',
+              success: (r) => { if (r.confirm) wx.openSetting(); }
+            });
+          } else {
+            wx.showToast({ title: '保存失败，可长按图片选择「保存图片」', icon: 'none' });
+          }
+        }
+      });
+    };
+    wx.showLoading({ title: '保存中' });
+    wx.getImageInfo({
+      src: url,
+      success: (info) => { wx.hideLoading(); save(info.path); },
+      fail: () => {
+        wx.hideLoading();
+        // 拿不到本地文件时，提示用长按菜单里的「保存图片」
+        wx.showToast({ title: '请在图片上长按，选「保存图片」', icon: 'none' });
+      }
+    });
   }
 });

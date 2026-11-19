@@ -387,3 +387,31 @@
   font-weight: 400;
 }
 .phone-hint { font-size: 22rpx; color: #9A948A; margin-top: 8rpx; display: block; }
+
+/* 收款码兜底：保存到相册 → 微信扫一扫相册选图 */
+.ps-fallback {
+  width: 100%;
+  margin-top: 14rpx;
+  padding: 16rpx;
+  background: #FCFBF8;
+  border: 1rpx dashed #E2DDD2;
+  border-radius: 14rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+}
+.ps-fb-btn {
+  padding: 14rpx 32rpx;
+  border-radius: 999rpx;
+  background: #F2EFE8;
+  color: #5B554D;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+.ps-fb-text {
+  font-size: 21rpx;
+  color: #9A948A;
+  line-height: 1.5;
+  text-align: center;
+}

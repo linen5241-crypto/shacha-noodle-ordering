@@ -21,6 +21,10 @@
              show-menu-by-longpress="{{true}}"
              bindtap="onPreview"></image>
       <text class="qr-hint">长按二维码识别付款</text>
+      <view class="qr-fallback">
+        <view class="qr-fb-btn" catchtap="saveQr">保存收款码到相册</view>
+        <text class="qr-fb-text">长按没有「识别图中二维码」时：保存后打开微信「扫一扫」→ 右上角「相册」→ 选这张图</text>
+      </view>
       <text class="qr-tip">{{tip}}</text>
     </view>
 

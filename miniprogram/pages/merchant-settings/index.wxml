@@ -19,7 +19,8 @@
   <!-- 线下收款码 -->
   <view class="ms-card">
     <view class="ms-card-title">线下收款码</view>
-    <text class="ms-row-hint">顾客提交订单后会看到这张图，<text class="ms-strong">长按识别</text>就能付款。直接上传微信收款码截图即可。</text>
+    <text class="ms-row-hint">顾客提交订单后会看到这张图。用微信「我 → 服务 → 收付款 → 二维码收款」的<text class="ms-strong">原图</text>，不要裁剪、不要加滤镜。</text>
+    <text class="ms-row-hint">⚠️ 微信对<text class="ms-strong">个人收款码</text>不提供「长按识别图中二维码」，所以顾客端还提供了「保存图片 → 微信扫一扫 → 相册选图」的付款方式，不用额外设置。</text>
     <view class="ms-actions">
       <view class="ms-btn primary" bindtap="uploadQr">{{uploadingQr ? '上传中…' : (paymentQr ? '重新上传收款码' : '上传收款码图片')}}</view>
       <view wx:if="{{paymentQr}}" class="ms-btn" bindtap="previewQr">预览</view>

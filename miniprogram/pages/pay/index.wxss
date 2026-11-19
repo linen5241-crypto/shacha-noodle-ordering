@@ -122,3 +122,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+
+/* 收款码兜底 */
+.qr-fallback {
+  margin-top: 16rpx;
+  padding: 16rpx;
+  background: #FCFBF8;
+  border: 1rpx dashed #E2DDD2;
+  border-radius: 14rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10rpx;
+}
+.qr-fb-btn {
+  padding: 14rpx 32rpx;
+  border-radius: 999rpx;
+  background: #F2EFE8;
+  color: #5B554D;
+  font-size: 26rpx;
+  font-weight: 600;
+}
+.qr-fb-text { font-size: 21rpx; color: #9A948A; line-height: 1.5; text-align: center; }

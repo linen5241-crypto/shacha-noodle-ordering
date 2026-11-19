@@ -63,5 +63,42 @@ Page({
   onPreview() {
     if (!this.data.hasQr) return;
     wx.previewImage({ urls: [this.data.store.paymentQr] });
+  },
+  /** 保存收款码到相册（个人收款码不支持长按识别时的兜底） */
+  saveQr() {
+    if (!this.data.hasQr) return;
+    const url = this.data.store.paymentQr;
+    wx.showLoading({ title: '保存中' });
+    wx.getImageInfo({
+      src: url,
+      success: (info) => {
+        wx.hideLoading();
+        wx.saveImageToPhotosAlbum({
+          filePath: info.path,
+          success: () => wx.showModal({
+            title: '已保存到相册',
+            content: '打开微信「扫一扫」→ 右上角「相册」→ 选中这张收款码即可付款。',
+            showCancel: false
+          }),
+          fail: (err) => {
+            const msg = String((err && err.errMsg) || '');
+            if (msg.indexOf('auth') >= 0) {
+              wx.showModal({
+                title: '需要相册权限',
+                content: '保存收款码需要相册权限，去设置里打开。',
+                confirmText: '去设置',
+                success: (r) => { if (r.confirm) wx.openSetting(); }
+              });
+            } else {
+              wx.showToast({ title: '请在图片上长按，选「保存图片」', icon: 'none' });
+            }
+          }
+        });
+      },
+      fail: () => {
+        wx.hideLoading();
+        wx.showToast({ title: '请在图片上长按，选「保存图片」', icon: 'none' });
+      }
+    });
   }
 });
