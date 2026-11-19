@@ -188,6 +188,11 @@ FLUSH PRIVILEGES;
 > **阿里云 ECS 默认是 Alibaba Cloud Linux 3（RHEL 系）**，脚本会自动走 dnf；本章下面写的是 Ubuntu 手工流程，供对照。
 > 完整步骤与验收清单见 [deploy/README.md](deploy/README.md)。
 
+> **日常改完代码只更新后端和后台**（不动 Nginx、证书、`.env`）：
+> `bash /srv/food/deploy/update.sh`
+> 它只做「拉代码 → 装依赖 → 数据库迁移 → 重建后台 → 重启 → 自检」，
+> 失败会打印回滚命令。**不要每次都重跑 `deploy.sh`。**
+
 ```bash
 adduser --system --group foodapp
 mkdir -p /srv/food && cd /srv/food
