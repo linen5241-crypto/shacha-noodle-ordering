@@ -18,3 +18,4 @@ preview-info.json
 .impeccable/
 logs/
 uploads/
+dist-packages/
