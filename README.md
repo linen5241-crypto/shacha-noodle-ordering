@@ -317,32 +317,65 @@ unpaid(待付款) → claiming(顾客已声称付款) → paid(商家确认收�
 
 ## 9. 测试
 
+### 9.1 后端：一条命令
+
 ```bash
-# 后端（88 项）
-cd server && node scripts/e2e-api.js
-
-# 商家链路（27 项）—— 需要独立的 mock 身份服务
-PORT=3100 MOCK_OPENID=1 node src/index.js
-E2E_BASE=http://localhost:3100/api/v1 node scripts/e2e-merchant.js
-
-# 微信回调验签（7 项）
-node scripts/test-notify-signature.js
-
-# 小程序端到端（76 项）
-cd automation && node verify.js
-
-# 线下收款全链路（21 项）
-cd automation && node offline-pay-check.js
-
-# 商家登录/绑定/免登录
-cd automation && node merchant-flow.js && node autologin-check.js
-
-# 真实微信登录
-cd automation && node real-wx-check.js
+cd server && npm test
 ```
 
-当前状态（2026-11-19）：**后端 88 + 商家 27 + 边界/安全 74 = 189 项全绿；界面自动化冒烟 41 项全绿**。
-（小程序端 76 / 线下收款 21 是旧机器上的脚本，现以 `automation/ui-smoke.js` 为准）
+`npm test` = 验签 7 + api 88 + 商家 27 + 边界/安全 74 = **196 项**。
+
+三个 e2e 套件现在**自带受控服务**（`scripts/_test-env.js`）：不用再手工
+`PORT=3100 MOCK_OPENID=1 node src/index.js`，也不用担心本机 `.env` 或数据库里
+配了推送通道会把断言弄挂——子进程的推送/短信变量被显式置空，库里的配置也会被清掉，
+跑完自动结束，不留孤儿进程。
+
+单独跑某一套：
+
+```bash
+cd server
+node scripts/e2e-api.js         # 88
+node scripts/e2e-merchant.js    # 27
+node scripts/e2e-edge.js        # 74
+node scripts/test-notify-signature.js   # 7
+```
+
+想指定别的后端（例如已部署的测试环境）仍可 `E2E_BASE=...`，此时不再自起服务。
+
+### 9.2 小程序界面冒烟
+
+```bash
+# 1) 本地后端 + 小程序指向它（避免污染生产库）
+cd server && PORT=3020 MOCK_OPENID=1 node src/index.js
+#    把 miniprogram/utils/config.js 的 API_OVERRIDE 设为 http://127.0.0.1:3020/api/v1
+#    然后在开发者工具里点一次「编译」
+
+# 2) 跑
+cd automation && node ui-smoke.js
+```
+
+**断言数会随分支变化（41 或 45）**，不是 flaky：
+
+| 分支 | 断言数 | 说明 |
+|---|---|---|
+| 微信已绑定商家 → 免登录直达 | 41 | 跳过登录页那 4 条 |
+| 走账号密码登录 | 45 | 多验登录页、密码模式、两个输入框、登录按钮 |
+
+脚本带**生产库防呆闸**：运行前解析 `API_OVERRIDE`，只要不指向 `127.0.0.1`/`localhost`
+就直接拒绝执行（它真的会下单并确认收款）。确实要打生产库需显式 `ALLOW_PROD=1`。
+
+### 9.3 其它脚本
+
+```bash
+cd automation
+node merchant-flow.js && node autologin-check.js   # 商家登录/绑定/免登录
+node real-wx-check.js                              # 真实微信登录
+```
+
+`verify.js`（76 项）与 `offline-pay-check.js`（21 项）是早期机器上的脚本，
+覆盖面已被 `ui-smoke.js` + 后端四套取代，保留仅作参考。
+
+当前状态（2026-11-19）：**后端 196 项全绿；界面冒烟 41/45 项全绿**。
 
 ---
 

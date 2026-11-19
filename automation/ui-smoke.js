@@ -8,6 +8,11 @@
  *   2. 开发者工具已起自动化会话：cli.bat auto --project <miniprogram> --auto-port 9420
  *
  * 用法：node automation/ui-smoke.js
+ *
+ * 断言数会随分支变化（41 或 45），不是 flaky：
+ *   - 微信已绑定商家 → 免登录直达接单台：41 项（跳过登录页那 4 条）
+ *   - 走账号密码登录：45 项（多验登录页、密码模式、两个输入框、登录按钮）
+ * 所以文档里写「41~45」，不要拿固定数字做断言。
  */
 const automator = require('miniprogram-automator');
 const fs = require('fs');
