@@ -18,6 +18,7 @@
 #   APP_DIR=/srv/food         安装目录
 #   ENABLE_UFW=1              仅 Debian 系：同时启用 ufw（默认只配规则，防锁死 SSH）
 #   SKIP_BUILD=1              跳过后台构建（已有 dist 时）
+#   SKIP_GIT=1                跳过「拉取/更新代码」（代码已手工上传时用）
 #
 # 修过的历史坑：
 #   - 原脚本是 CRLF 换行，Linux 上 `set -euo pipefail` 直接报 invalid option name
@@ -40,6 +41,7 @@ LETSENCRYPT_EMAIL="${LETSENCRYPT_EMAIL:-}"
 SWAP_SIZE="${SWAP_SIZE:-2G}"
 ENABLE_UFW="${ENABLE_UFW:-0}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
+SKIP_GIT="${SKIP_GIT:-0}"
 
 ENV_FILE="${APP_DIR}/server/.env"
 ADMIN_DIST="${APP_DIR}/admin/dist"
@@ -201,15 +203,20 @@ fi
 
 # ---------------------------------------------------------------- 4. 代码
 log "5/15 拉取代码到 ${APP_DIR}"
-mkdir -p "${APP_DIR}"
-if [ -d "${APP_DIR}/.git" ]; then
-  git -C "${APP_DIR}" fetch --quiet origin "${BRANCH}"
-  # 注意：--hard 会丢弃服务器上对「已跟踪文件」的本地改动；.env / dist 不受影响
-  git -C "${APP_DIR}" reset --hard "origin/${BRANCH}" >/dev/null
-  echo "已更新到 origin/${BRANCH}：$(git -C "${APP_DIR}" log -1 --format='%h %s')"
+if [ "${SKIP_GIT}" = "1" ]; then
+  warn "SKIP_GIT=1：跳过代码更新，直接使用 ${APP_DIR} 里现有文件"
+  [ -f "${APP_DIR}/server/src/index.js" ] || die "${APP_DIR} 里没有代码，去掉 SKIP_GIT 再跑"
 else
-  git clone --quiet -b "${BRANCH}" "${REPO}" "${APP_DIR}"
-  echo "已克隆：$(git -C "${APP_DIR}" log -1 --format='%h %s')"
+  mkdir -p "${APP_DIR}"
+  if [ -d "${APP_DIR}/.git" ]; then
+    git -C "${APP_DIR}" fetch --quiet origin "${BRANCH}"
+    # 注意：--hard 会丢弃服务器上对「已跟踪文件」的本地改动；.env / dist 不受影响
+    git -C "${APP_DIR}" reset --hard "origin/${BRANCH}" >/dev/null
+    echo "已更新到 origin/${BRANCH}：$(git -C "${APP_DIR}" log -1 --format='%h %s')"
+  else
+    git clone --quiet -b "${BRANCH}" "${REPO}" "${APP_DIR}"
+    echo "已克隆：$(git -C "${APP_DIR}" log -1 --format='%h %s')"
+  fi
 fi
 
 # ---------------------------------------------------------------- 5. .env

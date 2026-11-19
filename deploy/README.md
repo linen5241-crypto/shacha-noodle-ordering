@@ -75,6 +75,7 @@ curl -o /dev/null -w '%{http_code}\n' -H "Host: api.lin11.top" http://127.0.0.1/
 | `LETSENCRYPT_EMAIL` | 填了才自动签 HTTPS（域名必须已指向本机） |
 | `ENABLE_UFW=1` | 仅 Debian 系：同时启用 ufw |
 | `SKIP_BUILD=1` | 跳过后台构建 |
+| `SKIP_GIT=1` | 跳过代码拉取（代码已手工上传时用，比如还没 push 到 GitHub） |
 | `BRANCH` | 部署分支，默认 `main` |
 
 ---
