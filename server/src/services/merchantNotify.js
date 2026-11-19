@@ -50,7 +50,7 @@ function setUrls(webhook, pushplus) {
   if (pushplus !== undefined) dbToken = String(pushplus || '').trim();
 }
 
-const TYPE_LABEL = { dinein: '堂食', pickup: '外带自取', delivery: '外卖配送' };
+const TYPE_LABEL = { dinein: '堂食', pickup: '打包自提', delivery: '外卖配送' };
 
 function buildText(order) {
   const lines = [];

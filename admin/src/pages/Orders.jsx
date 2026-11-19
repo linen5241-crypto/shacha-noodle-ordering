@@ -14,7 +14,7 @@ const STATUS_LABELS = {
 
 const TYPE_LABELS = {
   dinein: '堂食',
-  pickup: '外带自取',
+  pickup: '打包自提',
   delivery: '外卖配送'
 };
 

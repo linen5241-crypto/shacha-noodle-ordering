@@ -38,9 +38,8 @@ module.exports = {
   PROD_URL: PROD_URL,
   MOCK: false,
 
-  // 取餐方式开关。
-  // 堂食（dinein）默认选中且始终开启；外卖（delivery）始终开启。
-  // 外带自取（pickup）：后台已支持，小程序端默认不展示；
-  // 想开放时把下面改成 true 即可，其余代码无需改动。
-  ENABLE_PICKUP: false
+  // 取餐方式开关。三种：堂食（dinein）/ 打包自提（pickup）/ 外卖配送（delivery）
+  // 界面顺序固定：堂食 → 打包自提 → 外卖配送
+  // 想临时关掉打包自提，把下面改成 false 即可，其余代码无需改动。
+  ENABLE_PICKUP: true
 };

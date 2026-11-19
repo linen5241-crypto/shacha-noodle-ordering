@@ -93,7 +93,8 @@ CREATE TABLE IF NOT EXISTS orders (
   table_no VARCHAR(16),
   short_code VARCHAR(8),
   pickup_time VARCHAR(64),
-  phone VARCHAR(32) NOT NULL,
+  -- 手机号可空：堂食不需要（店家就在桌边），打包自提/外卖仍必填（由服务端校验）
+  phone VARCHAR(32),
   remark TEXT,
   total_amount DECIMAL(10,2) NOT NULL,
   delivery_fee DECIMAL(10,2) DEFAULT 0,

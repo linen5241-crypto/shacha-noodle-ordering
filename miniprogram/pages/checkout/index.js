@@ -163,6 +163,9 @@ Page({
     const { fulfillmentType, addressId, remark } = this.data;
     const phone = String(this.data.phone || '').trim();
     const tableNo = String(this.data.tableNo || '').trim();
+    // 堂食不要手机号：店家就在桌边，让顾客再填一遍是纯负担。
+    // 打包自提和外卖必须留，店员要靠它联系顾客。
+    const needPhone = fulfillmentType !== 'dinein';
 
     // 堂食：必须有桌号（扫码带入或手填）
     if (fulfillmentType === 'dinein' && !tableNo) {
@@ -171,8 +174,8 @@ Page({
     if (fulfillmentType === 'delivery' && !addressId) {
       wx.showToast({ title: '请选择收货地址', icon: 'none' }); return;
     }
-    if (!phone) { wx.showToast({ title: '请输入手机号', icon: 'none' }); return; }
-    if (!/^1[3-9]\d{9}$/.test(String(phone).trim())) {
+    if (needPhone && !phone) { wx.showToast({ title: '请输入手机号', icon: 'none' }); return; }
+    if (phone && !/^1[3-9]\d{9}$/.test(phone)) {
       wx.showToast({ title: '手机号格式不正确（11 位，1 开头）', icon: 'none' }); return;
     }
 
@@ -187,20 +190,22 @@ Page({
       fulfillmentType: fulfillmentType,
       addressId: fulfillmentType === 'delivery' ? addressId : null,
       tableNo: fulfillmentType === 'dinein' ? tableNo : null,
-      phone: phone,
+      phone: phone || null,
       remark: remark
     };
     wx.showLoading({ title: '提交中' });
     api.createOrder(payload).then((res) => {
       cart.clear();
       wx.hideLoading();
-      // 记住这个手机号：下次点餐自动带出，不用再填
+      // 记住这个手机号：下次点餐自动带出，不用再填（堂食没填就跳过）
       try {
-        wx.setStorageSync('lastPhone', phone);
-        const u = auth.getUser() || {};
-        auth.setUser(Object.assign({}, u, { phone }));
+        if (phone) {
+          wx.setStorageSync('lastPhone', phone);
+          const u = auth.getUser() || {};
+          auth.setUser(Object.assign({}, u, { phone }));
+        }
       } catch (e) { /* 存储失败不影响下单 */ }
-      api.savePhone(phone).catch(() => { /* 账号档案存不上也无所谓，本地已经记住 */ });
+      if (phone) api.savePhone(phone).catch(() => { /* 账号档案存不上也无所谓，本地已经记住 */ });
       // 下单成功立刻弹收款码：顾客长按识别 → 微信付款，不用再跳一个页面
       const store = this.data.store || {};
       this.setData({
@@ -210,7 +215,7 @@ Page({
         payShortCode: res.shortCode || '',
         payQr: store.paymentQr || '',
         payTip: store.paymentTip || '',
-        payTableText: fulfillmentType === 'dinein' ? ('桌号 ' + tableNo) : '外带自取',
+        payTableText: fulfillmentType === 'dinein' ? ('桌号 ' + tableNo) : (fulfillmentType === 'pickup' ? '打包自提' : '外卖配送'),
         payClaiming: false
       });
     }).catch(() => {

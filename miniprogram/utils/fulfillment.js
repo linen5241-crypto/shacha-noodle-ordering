@@ -1,10 +1,10 @@
 // 取餐方式（履约类型）统一定义与开关
-// 顺序即界面顺序：堂食优先，外卖在右；外带自取受 config.ENABLE_PICKUP 控制。
+// 顺序即界面顺序：堂食 → 打包自提 → 外卖配送
 const config = require('./config');
 
 const ALL = [
   { key: 'dinein', label: '堂食', icon: '/images/icons/store.png' },
-  { key: 'pickup', label: '外带自取', icon: '/images/icons/cart.png' },
+  { key: 'pickup', label: '打包自提', icon: '/images/icons/cart.png' },
   { key: 'delivery', label: '外卖配送', icon: '/images/icons/box.png' }
 ];
 

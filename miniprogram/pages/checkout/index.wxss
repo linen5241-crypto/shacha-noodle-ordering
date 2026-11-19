@@ -416,3 +416,12 @@
   text-align: center;
 }
 .ps-strong { font-weight: 600; color: #8A5B00; }
+
+/* ---------- 打包自提提示 ---------- */
+.pickup-hint {
+  display: block;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  line-height: 1.6;
+}

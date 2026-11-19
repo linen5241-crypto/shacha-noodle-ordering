@@ -45,7 +45,12 @@
     </view>
   </view>
 
-  <view class="card">
+  <view class="card" wx:if="{{fulfillmentType==='pickup'}}">
+    <view class="section-title">打包自提</view>
+    <text class="pickup-hint">打包好会按电话通知你到店取，取餐时报手机号或订单号。</text>
+  </view>
+
+  <view class="card" wx:if="{{fulfillmentType!=='dinein'}}">
     <view class="section-title">
       联系电话
       <text wx:if="{{phoneRemembered}}" class="phone-tag">已记住</text>

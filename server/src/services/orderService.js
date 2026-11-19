@@ -34,15 +34,19 @@ async function createOrder(userId, payload) {
   if (!Array.isArray(items) || !items.length) {
     throw Object.assign(new Error('items are required'), { status: 400 });
   }
-  // dinein=堂食（默认） / delivery=外卖配送 / pickup=外带自取（小程序暂不展示，保留能力）
+  // dinein=堂食（默认） / pickup=打包自提 / delivery=外卖配送
   if (!['dinein', 'delivery', 'pickup'].includes(fulfillmentType)) {
     throw Object.assign(new Error('invalid fulfillmentType'), { status: 400 });
   }
-  if (!phone) {
+  // 手机号：堂食不需要（店家就在桌边，填了也是负担）；
+  // 打包自提和外卖必须留，店员要靠它联系顾客。
+  const phoneRequired = fulfillmentType !== 'dinein';
+  const phoneVal = phone == null ? '' : String(phone).trim();
+  if (phoneRequired && !phoneVal) {
     throw Object.assign(new Error('phone is required'), { status: 400 });
   }
-  // 手机号必须是 11 位、1 开头（客户端改了也可能被绕过，服务端必须自己拦）
-  if (!/^1[3-9]\d{9}$/.test(String(phone).trim())) {
+  // 传了就必须合法（客户端改了也可能被绕过，服务端必须自己拦）
+  if (phoneVal && !/^1[3-9]\d{9}$/.test(phoneVal)) {
     throw Object.assign(new Error('手机号格式不正确'), { status: 400 });
   }
 
@@ -118,7 +122,7 @@ async function createOrder(userId, payload) {
     const shortCode = String(Number(todayCount.c) + 1).padStart(3, '0');
     const [orderResult] = await conn.query(
       "INSERT INTO orders (order_no, user_id, fulfillment_type, address_id, table_no, short_code, address_text, pickup_time, phone, remark, total_amount, delivery_fee, discount_amount, points_earned, status, pay_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'pending', 'unpaid')",
-      [orderNo, userId, fulfillmentType, addressId || null, tableNo, shortCode, addressText, pickupTime || null, phone, remark || null, payable, deliveryFee, discountAmount]
+      [orderNo, userId, fulfillmentType, addressId || null, tableNo, shortCode, addressText, pickupTime || null, phoneVal || null, remark || null, payable, deliveryFee, discountAmount]
     );
     const orderId = orderResult.insertId;
 
@@ -142,7 +146,7 @@ async function createOrder(userId, payload) {
       deliveryFee: deliveryFee,
       fulfillmentType: fulfillmentType,
       tableNo: tableNo,
-      phone: phone,
+      phone: phoneVal || null,
       addressText: addressText,
       remark: remark,
       items: normalized.map((i) => i.dish.name + ' x' + i.qty + (i.spec ? ' (' + i.spec + ')' : '')).join('; ')

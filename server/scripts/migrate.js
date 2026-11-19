@@ -16,6 +16,18 @@ async function addColumn(conn, table, column, ddl) {
   }
 }
 
+/** 把列改成可空（已经可空则跳过）——堂食不再需要手机号 */
+async function makeColumnNullable(conn, table, column, typeDdl) {
+  const [rows] = await conn.query(
+    'SELECT IS_NULLABLE AS n FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+    [table, column]
+  );
+  if (!rows.length) return;
+  if (String(rows[0].n).toUpperCase() === 'YES') return;
+  await conn.query('ALTER TABLE ' + table + ' MODIFY COLUMN ' + column + ' ' + typeDdl + ' NULL');
+  console.log('made ' + table + '.' + column + ' nullable');
+}
+
 /** 确保 ENUM 列包含全部取值（用于新增「堂食」） */
 async function ensureEnum(conn, table, column, values) {
   const [rows] = await conn.query(
@@ -61,6 +73,8 @@ async function main() {
   await addColumn(conn, 'orders', 'table_no', 'VARCHAR(16) AFTER address_id');
   // 对账码：当日序号，方便顾客付款备注、商家对账
   await addColumn(conn, 'orders', 'short_code', 'VARCHAR(8) AFTER table_no');
+  // 堂食不再要求手机号（打包自提/外卖仍必填，由服务端校验）
+  await makeColumnNullable(conn, 'orders', 'phone', 'VARCHAR(32)');
 
   // 商家小程序端：手机号 + 微信绑定登录
   await addColumn(conn, 'admins', 'phone', 'VARCHAR(32) UNIQUE');

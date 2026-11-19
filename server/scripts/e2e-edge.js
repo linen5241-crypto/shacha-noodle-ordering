@@ -82,7 +82,11 @@ async function call(method, path, body, token, extraHeaders) {
   const baseItem = { dishId: onDish.id, spec: '', qty: 1 };
   eq((await call('POST', '/orders', { items: [], fulfillmentType: 'dinein', tableNo: 'A1', phone: '13700001234' }, ut)).status, 400, '空购物车被拒');
   eq((await call('POST', '/orders', { items: [baseItem], fulfillmentType: 'weird', tableNo: 'A1', phone: '13700001234' }, ut)).status, 400, '非法履约类型被拒');
-  eq((await call('POST', '/orders', { items: [baseItem], fulfillmentType: 'dinein', tableNo: 'A1' }, ut)).status, 400, '缺手机号被拒');
+  // 手机号策略：堂食不需要（店家就在桌边），打包自提/外卖必须有
+  const dineinNoPhone = await call('POST', '/orders', { items: [baseItem], fulfillmentType: 'dinein', tableNo: 'A1' }, ut);
+  eq(dineinNoPhone.status, 201, '堂食可以不带手机号');
+  eq((await call('POST', '/orders', { items: [baseItem], fulfillmentType: 'pickup' }, ut)).status, 400, '打包自提缺手机号被拒');
+  eq((await call('POST', '/orders', { items: [baseItem], fulfillmentType: 'delivery' }, ut)).status, 400, '外卖缺手机号被拒');
   eq((await call('POST', '/orders', { items: [baseItem], fulfillmentType: 'dinein', tableNo: 'A1', phone: '12345' }, ut)).status, 400, '手机号格式错被拒');
   eq((await call('POST', '/orders', { items: [baseItem], fulfillmentType: 'dinein', phone: '13700001234' }, ut)).status, 400, '堂食缺桌号被拒');
   eq((await call('POST', '/orders', { items: [baseItem], fulfillmentType: 'delivery', phone: '13700001234' }, ut)).status, 400, '外卖缺地址被拒');

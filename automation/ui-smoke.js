@@ -165,21 +165,11 @@ async function shot(mp, name) {
   ok(d.tableNo === 'A3', '扫码带入的桌号已选中', d.tableNo);
   ok(Number(d.payable) > 0, '应付金额计算正确', d.payable);
 
-  // 手机号：先试非法值，必须被拦
-  const phoneInput = await page.$('.phone-input');
-  ok(Boolean(phoneInput), '找到手机号输入框');
-  if (phoneInput) {
-    await phoneInput.input('123');
-    await sleep(300);
-    const submit = await page.$('.submit-btn');
-    if (submit) { await submit.tap(); await sleep(700); }
-    d = await page.data();
-    ok(d.payPopup !== true, '非法手机号被拦（没弹收款码）', d.payPopup);
-    await phoneInput.input(PHONE);
-    await sleep(300);
-  }
+  // 堂食：不应该出现手机号输入框（店家就在桌边，填了是负担）
+  const phoneInDinein = await page.$('.phone-input');
+  ok(!phoneInDinein, '堂食不显示手机号输入框');
 
-  // 正常提交
+  // 正常提交（堂食，不带手机号）
   const submit2 = await page.$('.submit-btn');
   ok(Boolean(submit2), '找到提交按钮');
   if (submit2) { await submit2.tap(); await sleep(2500); }
@@ -192,7 +182,7 @@ async function shot(mp, name) {
   ok(Boolean(sheet), '收款码弹层已渲染');
   await shot(mp, '03-pay-popup');
 
-  // ---------- 4. 我已付款 → 订单详情 ----------
+  // ---------- 4. 我已付款（堂食）→ 订单详情 ----------
   console.log('\n=== 4. 点「我已付款」 ===');
   const claimedBtn = await page.$('.ps-btn.primary');
   ok(Boolean(claimedBtn), '找到「我已经付款了」');
@@ -201,10 +191,72 @@ async function shot(mp, name) {
   ok(page.path === 'pages/order-detail/index', '跳到订单详情', page.path);
   d = await page.data();
   ok(d.order && d.order.payStatus === 'claiming', '订单状态 claiming', d.order && d.order.payStatus);
+  ok(d.order && !d.order.phone, '堂食订单不带手机号', d.order && d.order.phone);
   const waitCard = await page.$('.pay-waiting-card');
   ok(Boolean(waitCard), '显示「已通知店家」提示卡片');
   ok(d.order && d.order.needPay === false, '不再显示「去付款」', d.order && d.order.needPay);
   await shot(mp, '04-order-detail-claiming');
+
+  // ---------- 4b. 打包自提 ----------
+  console.log('\n=== 4b. 打包自提 ===');
+  await mp.reLaunch('/pages/home/index');
+  page = await waitPath(mp, 'pages/home/index');
+  const addBtns2 = await page.$$('.add-btn');
+  ok(addBtns2.length > 0, '打包自提：能加购');
+  if (addBtns2.length) {
+    await addBtns2[0].tap();
+    await sleep(800);
+    const m2 = await page.$('.spec-modal');
+    if (m2) {
+      const o2 = await page.$$('.spec-opt');
+      if (o2.length) await o2[0].tap();
+      await sleep(300);
+      const c2 = await page.$('.modal-btn');
+      if (c2) await c2.tap();
+      await sleep(700);
+    }
+  }
+
+  await mp.reLaunch('/pages/checkout/index');
+  page = await waitPath(mp, 'pages/checkout/index');
+  d = await page.data();
+  const typeKeys = (d.modes || []).map((m) => m.key);
+  ok(typeKeys.includes('pickup'), '取餐方式里有打包自提', typeKeys);
+  ok(typeKeys.indexOf('pickup') === 1 && typeKeys.indexOf('delivery') === 2, '顺序为 堂食 → 打包自提 → 外卖', typeKeys);
+
+  const typeBtns = await page.$$('.type-btn');
+  ok(typeBtns.length >= 3, '三种取餐方式按钮都在', typeBtns.length);
+  if (typeBtns.length >= 2) {
+    await typeBtns[1].tap();
+    await sleep(600);
+    d = await page.data();
+    ok(d.fulfillmentType === 'pickup', '已切到打包自提', d.fulfillmentType);
+    ok(Boolean(await page.$('.pickup-hint')), '显示打包自提说明');
+  }
+
+  const pickupPhone = await page.$('.phone-input');
+  ok(Boolean(pickupPhone), '打包自提显示手机号输入框');
+  const submitNoPhone = await page.$('.submit-btn');
+  if (submitNoPhone) { await submitNoPhone.tap(); await sleep(800); }
+  d = await page.data();
+  ok(d.payPopup !== true, '打包自提缺手机号被拦');
+  if (pickupPhone) { await pickupPhone.input(PHONE); await sleep(300); }
+
+  const submitPickup = await page.$('.submit-btn');
+  if (submitPickup) { await submitPickup.tap(); await sleep(2500); }
+  page = await mp.currentPage();
+  d = await page.data();
+  ok(d.payPopup === true, '打包自提下单成功（弹收款码）', d.payPopup);
+  await shot(mp, '04b-pickup-pay');
+
+  const pickupClaim = await page.$('.ps-btn.primary');
+  if (pickupClaim) { await pickupClaim.tap(); }
+  page = await waitPath(mp, 'pages/order-detail/index', 12000);
+  d = await page.data();
+  ok(d.order && d.order.payStatus === 'claiming', '打包自提单也可认领付款', d.order && d.order.payStatus);
+  ok(d.order && d.order.fulfillmentType === 'pickup', '订单类型是 pickup', d.order && d.order.fulfillmentType);
+  ok(d.order && /^1[3-9]\d{9}$/.test(String(d.order.phone || '')), '打包自提单带手机号', d.order && d.order.phone);
+  await shot(mp, '04b-pickup-detail');
 
   // ---------- 5. 商家登录（密码） ----------
   console.log('\n=== 5. 商家登录 ===');

@@ -34,10 +34,12 @@ Base URL: `https://<domain>/api/v1`
 - DELETE /addresses/:id
 
 ## 订单 Order
-- POST /orders body:{ items:[{dishId,spec,qty,remark,price}], fulfillmentType:dinein|delivery|pickup, tableNo?, addressId?, pickupTime?, remark?, phone } -> { orderId, orderNo, fulfillmentType, tableNo, totalAmount, deliveryFee, status:pending }
+- POST /orders body:{ items:[{dishId,spec,qty,remark,price}], fulfillmentType:dinein|delivery|pickup, tableNo?, addressId?, pickupTime?, remark?, phone? } -> { orderId, orderNo, fulfillmentType, tableNo, totalAmount, deliveryFee, status:pending }
   - `dinein`（堂食，默认）：必须传 `tableNo`；不收配送费；不需要地址
   - `delivery`（外卖配送）：必须传 `addressId`；收配送费；按商品金额校验起送价
-  - `pickup`（外带自取）：后台保留，小程序端由 `utils/config.js` 的 `ENABLE_PICKUP` 控制是否展示
+  - pickup（打包自提）：已开放，由 utils/config.js 的 ENABLE_PICKUP 控制是否展示
+- 手机号规则：dinein 不需要（可不传）；pickup / delivery 必填且必须是 11 位（/^1[3-9]\d{9}$/），
+  服务端 orders.phone 列已改为可空
 - GET  /orders?status= -> [{orderId,orderNo,fulfillmentType,tableNo,totalAmount,status,createdAt,itemsCount}]
 - GET  /orders/:id -> detail (含 items、tableNo)
 - POST /orders/:id/cancel
