@@ -20,6 +20,7 @@ Page({
     addressId: null,
     selectedAddress: null,
     phone: '',
+    phoneRemembered: false,
     remark: '',
     store: null,
     goodsTotal: '0.00',
@@ -49,9 +50,19 @@ Page({
       this.loadAddresses();
       this.loadStore();
       this.loadMember();
+      // 手机号：优先用账号里存的，其次用上一次点餐填过的
+      const u = auth.getUser();
+      const remembered = u && u.phone ? u.phone : (wx.getStorageSync('lastPhone') || '');
+      if (remembered && !this.data.phone) {
+        this.setData({ phone: remembered, phoneRemembered: true });
+      }
     });
-    const u = auth.getUser();
-    if (u && u.phone) this.setData({ phone: u.phone });
+    const u0 = auth.getUser();
+    if (u0 && u0.phone) this.setData({ phone: u0.phone, phoneRemembered: true });
+    else {
+      const last = wx.getStorageSync('lastPhone') || '';
+      if (last) this.setData({ phone: last, phoneRemembered: true });
+    }
   },
   onShow() {
     if (this._inited) {
@@ -133,7 +144,7 @@ Page({
     this.setData({ addressIndex: idx, addressId: a ? a.id : null, selectedAddress: a });
   },
   goAddr() { wx.navigateTo({ url: '/pages/address-list/index' }); },
-  onPhoneInput(e) { this.setData({ phone: e.detail.value }); },
+  onPhoneInput(e) { this.setData({ phone: e.detail.value, phoneRemembered: false }); },
   onRemarkInput(e) { this.setData({ remark: e.detail.value }); },
   recompute() {
     const goods = cart.total();
@@ -179,6 +190,13 @@ Page({
     api.createOrder(payload).then((res) => {
       cart.clear();
       wx.hideLoading();
+      // 记住这个手机号：下次点餐自动带出，不用再填
+      try {
+        wx.setStorageSync('lastPhone', phone);
+        const u = auth.getUser() || {};
+        auth.setUser(Object.assign({}, u, { phone }));
+      } catch (e) { /* 存储失败不影响下单 */ }
+      api.savePhone(phone).catch(() => { /* 账号档案存不上也无所谓，本地已经记住 */ });
       // 下单成功立刻弹收款码：顾客长按识别 → 微信付款，不用再跳一个页面
       const store = this.data.store || {};
       this.setData({

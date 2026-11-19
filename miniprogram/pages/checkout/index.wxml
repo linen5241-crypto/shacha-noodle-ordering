@@ -46,8 +46,12 @@
   </view>
 
   <view class="card">
-    <view class="section-title">联系电话</view>
+    <view class="section-title">
+      联系电话
+      <text wx:if="{{phoneRemembered}}" class="phone-tag">已记住</text>
+    </view>
     <input class="input phone-input" type="number" value="{{phone}}" bindinput="onPhoneInput" placeholder="请输入手机号" />
+    <text wx:if="{{phoneRemembered}}" class="phone-hint">下次点餐会自动填这个号</text>
   </view>
 
   <view class="card">

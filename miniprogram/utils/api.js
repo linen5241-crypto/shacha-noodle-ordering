@@ -41,6 +41,8 @@ const api = {
   // auth
   wxLogin: (code) => request('POST', '/auth/wx-login', { code }, false),
   bindPhone: (code) => request('POST', '/auth/bind-phone', { code }),
+  // 记住顾客手填的手机号（下次点餐自动带出）
+  savePhone: (phone) => request('POST', '/auth/phone', { phone }),
   getMe: () => request('GET', '/auth/me'),
   // store
   getStore: () => request('GET', '/store', null, false),

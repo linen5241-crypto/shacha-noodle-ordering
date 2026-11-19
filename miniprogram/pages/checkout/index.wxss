@@ -375,3 +375,15 @@
 }
 .ps-btn.primary { background: var(--brand, #B87500); color: #fff; }
 .ps-btn.ghost { background: #F2EFE8; color: #5B554D; }
+
+/* 记住手机号 */
+.phone-tag {
+  font-size: 20rpx;
+  color: #1E7B3C;
+  background: #E6F4EA;
+  border-radius: 999rpx;
+  padding: 2rpx 12rpx;
+  margin-left: 10rpx;
+  font-weight: 400;
+}
+.phone-hint { font-size: 22rpx; color: #9A948A; margin-top: 8rpx; display: block; }
