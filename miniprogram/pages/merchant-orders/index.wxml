@@ -1,7 +1,10 @@
 <view class="m-page">
   <!-- 顶部概况 -->
   <view class="m-head">
-    <view class="m-head-title">今日</view>
+    <view class="m-head-top">
+      <view class="m-head-title">今日</view>
+      <view class="m-exit" catchtap="exitMerchant">顾客端 ›</view>
+    </view>
     <view class="m-head-row">
       <view class="m-stat">
         <text class="m-stat-num">{{stats.todayOrders || 0}}</text>
@@ -9,13 +12,20 @@
       </view>
       <view class="m-stat">
         <text class="m-stat-num">{{stats.pendingCount || 0}}</text>
-        <text class="m-stat-label">待接单</text>
+        <text class="m-stat-label">待处理</text>
       </view>
       <view class="m-stat">
         <text class="m-stat-num m-money">¥{{stats.todayRevenue || '0.00'}}</text>
         <text class="m-stat-label">营业额</text>
       </view>
     </view>
+  </view>
+
+  <!-- 新单提醒：来单时振动 + 响铃，顶上留一条，点一下跳去待收款 -->
+  <view wx:if="{{alertText}}" class="m-alert" bindtap="onAlertTap">
+    <text class="m-alert-dot">●</text>
+    <text class="m-alert-text">{{alertText}}</text>
+    <text class="m-alert-go">去处理 ›</text>
   </view>
 
   <!-- 暂停接单 -->

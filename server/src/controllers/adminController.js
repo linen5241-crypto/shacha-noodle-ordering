@@ -90,9 +90,20 @@ async function updateOrderStatus(req, res) {
 async function stats(req, res) {
   const [[today]] = await db.query("SELECT COUNT(*) AS c, COALESCE(SUM(total_amount),0) AS r FROM orders WHERE DATE(created_at)=CURDATE() AND status <> 'cancelled'");
   const [[pending]] = await db.query("SELECT COUNT(*) AS c FROM orders WHERE status = 'pending'");
+  // 商家端要分开看「钱还没到」和「钱到了但没接」：一个按钮只能处理其中一种，
+  // 合成一个数会让店员分不清到底在等谁。
+  const [[pendingAccept]] = await db.query("SELECT COUNT(*) AS c FROM orders WHERE status = 'paid'");
+  const [[preparing]] = await db.query("SELECT COUNT(*) AS c FROM orders WHERE status IN ('accepted','preparing')");
   return res.json({
     code: 0,
-    data: { todayOrders: today.c, todayRevenue: Number(today.r), pendingCount: pending.c },
+    data: {
+      todayOrders: today.c,
+      todayRevenue: Number(today.r),
+      pendingCount: pending.c,
+      pendingPayment: pending.c,
+      pendingAccept: pendingAccept.c,
+      preparingCount: preparing.c
+    },
     message: 'ok'
   });
 }
