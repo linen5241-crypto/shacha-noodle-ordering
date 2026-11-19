@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>隐私政策 · 沙茶面点单</title>
+<style>
+  :root { --ink:#2B2622; --muted:#8C877B; --line:#ECB; --paper:#F7F4EC; --brand:#B87500; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: #4A453E;
+    font: 16px/1.75 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 20px 64px; }
+  h1 { font-size: 26px; color: var(--ink); margin: 0 0 6px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+  .card { background:#fff; border-radius:14px; padding:18px 20px; margin-bottom:14px;
+          box-shadow:0 2px 10px rgba(43,38,34,.05); }
+  h2 { font-size: 17px; color: var(--ink); margin: 0 0 10px; }
+  p { margin: 0 0 10px; font-size: 15px; }
+  p:last-child { margin-bottom: 0; }
+  dl { margin: 0; }
+  dt { font-weight: 600; color: var(--ink); font-size: 15px; margin-top: 12px; }
+  dt:first-child { margin-top: 0; }
+  dd { margin: 2px 0 0; font-size: 14px; color: #6B655C; }
+  .foot { color: var(--muted); font-size: 13px; text-align: center; margin-top: 26px; }
+  code { background:#F3EFE6; padding:1px 6px; border-radius:5px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>隐私政策</h1>
+  <div class="sub">沙茶面点单小程序 · 更新日期 2026-11-19</div>
+
+  <div class="card">
+    <p>本小程序用于一家面馆的点单与接单。我们只收集完成点单、付款对账所必需的信息，不做用户画像，不向第三方出售数据。</p>
+  </div>
+
+  <div class="card">
+    <h2>一、我们收集哪些信息</h2>
+    <dl>
+      <dt>微信标识（OpenID）</dt>
+      <dd>用于区分不同顾客、保存你的订单和积分。由微信提供，不含你的微信号、手机号。</dd>
+      <dt>手机号</dt>
+      <dd>你在结算页填写的联系电话，用于出餐或配送时联系你，并方便再次点单时自动带出。</dd>
+      <dt>订单信息</dt>
+      <dd>菜品、规格、数量、金额、桌号、备注、下单时间，用于制作与对账。</dd>
+      <dt>收货地址</dt>
+      <dd>仅当你选择「外卖配送」时填写，用于送达。</dd>
+      <dt>相册 / 摄像头</dt>
+      <dd>仅商家端使用：上传菜品照片、收款码。顾客端不会调用。</dd>
+      <dt>访问日志</dt>
+      <dd>服务器记录访问时间、IP 和设备标识，用于排查故障、识别异常请求，不用于用户画像。</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2>二、我们不会收集什么</h2>
+    <p>不读取微信昵称、头像、通讯录、位置、剪贴板或相册全部内容；不收集身份证、银行卡等敏感信息。收款由顾客在微信内直接完成，本小程序不接触你的支付账户信息。</p>
+  </div>
+
+  <div class="card">
+    <h2>三、信息如何使用与保存</h2>
+    <p>仅用于点单、出餐、收款对账、会员积分和客服联系，不用于广告推送。订单与积分保存在本店自有服务器（阿里云），保存至业务必要期限；手机号保存至你主动修改或申请删除；访问日志保存 90 天后自动清理。</p>
+  </div>
+
+  <div class="card">
+    <h2>四、是否共享给第三方</h2>
+    <p>不向第三方出售或提供你的手机号、订单、地址。仅在以下必要环节使用第三方服务：</p>
+    <p>1）微信登录（腾讯）——获取你在本小程序的唯一标识 OpenID；</p>
+    <p>2）企业微信 / 钉钉群机器人（腾讯）——仅向店主推送订单摘要（桌号、金额、菜品），不含支付凭证。</p>
+    <p>未集成任何广告或数据统计 SDK。</p>
+  </div>
+
+  <div class="card">
+    <h2>五、你的权利</h2>
+    <p>你可以随时在结算页修改手机号；如需查询、更正或删除账号与历史订单，请通过下方联系方式联系店主，我们会在 3 个工作日内答复。</p>
+  </div>
+
+  <div class="card">
+    <h2>六、联系方式</h2>
+    <p>店主电话：<span id="contact-phone">见店内公示</span></p>
+    <p>邮箱：<span id="contact-mail">见店内公示</span></p>
+    <p>你在本店下单即表示已阅读并同意本政策。政策如有更新会在此页面公布。</p>
+  </div>
+
+  <div class="foot">本页面内容与小程序内「隐私政策」页、微信「用户隐私保护指引」保持一致。</div>
+</div>
+</body>
+</html>
