@@ -415,3 +415,4 @@
   line-height: 1.5;
   text-align: center;
 }
+.ps-strong { font-weight: 600; color: #8A5B00; }
