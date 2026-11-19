@@ -183,6 +183,11 @@ FLUSH PRIVILEGES;
 
 ## 3. 部署代码
 
+> **更省事**：`sudo DOMAIN=api.lin11.top WX_APP_SECRET=... LETSENCRYPT_EMAIL=... bash deploy/deploy-ubuntu.sh`
+> 会把本章 1–5 节（软件、数据库、代码、.env、进程守护、Nginx）全做完，还带日志轮转和每日备份。
+> 手工流程留在下面，供脚本出问题时对照，以及想改用 `foodapp` 系统用户运行时使用。
+> 完整步骤与验收清单见 [deploy/README.md](deploy/README.md)。
+
 ```bash
 adduser --system --group foodapp
 mkdir -p /srv/food && cd /srv/food

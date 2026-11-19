@@ -62,10 +62,13 @@ app.use((err, req, res, next) => {
 });
 
 const port = Number(process.env.PORT || 3000);
+// 监听地址：默认 0.0.0.0（本机开发时手机/局域网要能访问）；
+// 放到 Nginx 后面时设 HOST=127.0.0.1，只监听回环，避免绕过反代直连。
+const host = process.env.HOST || '0.0.0.0';
 const wxAuth = require('./services/wxAuth');
 
-app.listen(port, () => {
-  console.log(`food-order-server listening on port ${port}`);
+app.listen(port, host, () => {
+  console.log(`food-order-server listening on ${host}:${port}`);
   console.log('微信身份解析: ' + wxAuth.describeMode());
   if (wxAuth.mockAllowed()) {
     console.log('⚠  当前为 mock 身份模式，任何人都能伪造 openid —— 上线前必须配置 WX_APP_SECRET 并设 MOCK_OPENID=0');
