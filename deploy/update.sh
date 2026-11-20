@@ -101,10 +101,24 @@ CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:${API_P
   -H 'Content-Type: application/json' -d '{}' || true)"
 echo "  /orders 空请求返回 ${CODE}（401=鉴权正常，500=服务端异常）"
 
+# 有的部署是「手工上传」，/srv/food 下没有 .git —— 这里要判断，
+# 否则 banner 里那句 git log 会往日志里扔一行 fatal: not a git repository
+if [ -d "${APP_DIR}/.git" ]; then
+  HEAD_DESC="$(git -C "${APP_DIR}" log -1 --format='%h %s' 2>/dev/null || echo '(未知)')"
+  ROLLBACK_CMD="cd ${APP_DIR} && git reset --hard ${PREV_COMMIT:-<上一个提交>} \\
+    && cd server && npm install --omit=dev && node scripts/migrate.js \\
+    && pm2 restart ${PM2_NAME}"
+else
+  HEAD_DESC="（手工上传，无 git 信息）"
+  ROLLBACK_CMD="服务器上没有 git 仓库，回滚请用备份：
+    tar -xzf /root/food-backup-<日期>.tar.gz -C /srv --strip-components=1 \\
+    && pm2 restart ${PM2_NAME}"
+fi
+
 cat <<DONE
 
 ============================================================================
-更新完成：$(git -C "${APP_DIR}" log -1 --format='%h %s')
+更新完成：${HEAD_DESC}
 ============================================================================
 验证：
   curl -s https://api.lin11.top/api/v1/health
@@ -114,8 +128,6 @@ cat <<DONE
   pm2 logs ${PM2_NAME} --lines 100
 
 回滚（如果新版本有问题）：
-  cd ${APP_DIR} && git reset --hard ${PREV_COMMIT:-<上一个提交>} \\
-    && cd server && npm install --omit=dev && node scripts/migrate.js \\
-    && pm2 restart ${PM2_NAME}
+  ${ROLLBACK_CMD}
 ============================================================================
 DONE
