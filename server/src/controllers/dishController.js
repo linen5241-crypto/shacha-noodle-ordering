@@ -39,6 +39,21 @@ async function list(req, res) {
   return res.json({ code: 0, data: rows.map(mapDish), message: 'ok' });
 }
 
+/**
+ * 顾客端菜品列表：只返回「上架」的菜品。
+ * 之前这里和后台共用 list()，导致商家把菜下架后，顾客端照样看得到、也能下单。
+ */
+async function listPublic(req, res) {
+  const { categoryId, keyword } = req.query;
+  let sql = "SELECT * FROM dishes WHERE status = 'on'";
+  const params = [];
+  if (categoryId) { sql += ' AND category_id = ?'; params.push(categoryId); }
+  if (keyword) { sql += ' AND name LIKE ?'; params.push(`%${keyword}%`); }
+  sql += ' ORDER BY category_id ASC, sort_order ASC, id ASC';
+  const [rows] = await db.query(sql, params);
+  return res.json({ code: 0, data: rows.map(mapDish), message: 'ok' });
+}
+
 async function create(req, res) {
   const { name, price, image, description, categoryId, specs = [], stock = 0, status = 'on' } = req.body || {};
   if (!name || price == null || !categoryId) {
@@ -143,4 +158,4 @@ async function updateStatus(req, res) {
   return res.json({ code: 0, data: { id: Number(req.params.id), status }, message: 'ok' });
 }
 
-module.exports = { list, create, update, remove, updateStatus, move };
+module.exports = { list, listPublic, create, update, remove, updateStatus, move };

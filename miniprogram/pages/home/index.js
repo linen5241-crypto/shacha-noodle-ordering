@@ -86,11 +86,18 @@ Page({
   },
   loadCategories() {
     return api.getCategories().then(list => {
-      const cats = list || [];
+      const all = list || [];
+      // 顾客端只显示「有在售菜品」的分类：空分类点进去是白页。
+      // dishCount 由服务端返回；老服务端没有这个字段时退回显示全部，避免误判全空。
+      const hasCount = all.some((c) => typeof c.dishCount === 'number');
+      const cats = hasCount ? all.filter((c) => Number(c.dishCount) > 0) : all;
       this.setData({ categories: cats, loadError: '', loadErrorDetail: '' });
       if (cats.length) {
         this.setData({ activeCat: cats[0].id, activeCatName: cats[0].name });
         this.loadDishes(cats[0].id);
+      } else if (all.length) {
+        // 分类都建好了，但还没有上架的菜
+        this.setData({ loadError: '门店还没上架菜品，请稍后再来' });
       } else {
         this.setData({ loadError: '门店还没有配置分类' });
       }

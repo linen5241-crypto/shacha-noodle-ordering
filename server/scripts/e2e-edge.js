@@ -179,7 +179,9 @@ async function call(method, path, body, token, extraHeaders) {
   const did = newDish.json.data.id;
   eq((await call('PATCH', '/admin/dishes/' + did + '/status', { status: 'off' }, at)).status, 200, '下架菜品');
   const off = await call('GET', '/dishes');
-  ok((off.json.data || []).every((d) => d.id !== did || d.status !== 'on'), '下架后不再出现在在售列表（状态正确）');
+  ok((off.json.data || []).every((d) => d.id !== did), '下架后顾客端列表里彻底不出现');
+  const adminList = await call('GET', '/admin/dishes', undefined, at);
+  ok((adminList.json.data || []).some((d) => d.id === did), '下架的菜后台仍能看到（好重新上架）');
   eq((await call('DELETE', '/admin/dishes/' + did, undefined, at)).status, 200, '删除菜品');
 
   const cat = await call('POST', '/admin/categories', { name: '边界测试分类', sort: 99 }, at);

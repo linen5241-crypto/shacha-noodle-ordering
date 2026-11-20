@@ -1,8 +1,22 @@
 const db = require('../config/db');
 
 async function list(req, res) {
-  const [rows] = await db.query('SELECT id, name, sort FROM categories ORDER BY sort ASC, id ASC');
-  return res.json({ code: 0, data: rows, message: 'ok' });
+  // dishCount = 该分类「在售」菜品数。
+  // 顾客端据此隐藏空分类（否则点进去是白页）；后台/商家端仍显示全部分类，
+  // 方便先建分类再慢慢加菜。
+  const [rows] = await db.query(
+    `SELECT c.id, c.name, c.sort,
+            COUNT(CASE WHEN d.status = 'on' THEN 1 END) AS dishCount
+       FROM categories c
+       LEFT JOIN dishes d ON d.category_id = c.id
+      GROUP BY c.id, c.name, c.sort
+      ORDER BY c.sort ASC, c.id ASC`
+  );
+  return res.json({
+    code: 0,
+    data: rows.map((r) => ({ id: r.id, name: r.name, sort: r.sort, dishCount: Number(r.dishCount) || 0 })),
+    message: 'ok'
+  });
 }
 
 async function create(req, res) {
