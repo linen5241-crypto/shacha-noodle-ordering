@@ -50,6 +50,8 @@
   font-size: var(--fs-md);
   color: var(--ink-2);
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+  /* 三种取餐方式字数不同，标签不能折行（否则「打包自提」会被挤成两行） */
+  white-space: nowrap;
 }
 .type-btn:active { transform: scale(0.99); }
 .type-btn.active {

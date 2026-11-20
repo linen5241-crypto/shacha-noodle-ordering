@@ -33,9 +33,18 @@
   gap: var(--sp-3);
   margin-top: var(--sp-4);
 }
-.switch-row .segmented { flex: 0 0 320rpx; }
+.switch-row .segmented { flex: 0 0 auto; }
+/* 三种取餐方式（堂食/打包自提/外卖配送）字数不一样，
+   固定 320rpx 会把「打包自提」挤成两行，所以让按钮按内容撑开且不换行 */
+.switch-row .segmented-item {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 14rpx 22rpx;
+  font-size: var(--fs-sm);
+}
 .switch-meta {
-  flex: 1;
+  flex: 1 1 150rpx;
+  min-width: 0;
   text-align: right;
   font-size: var(--fs-xs);
   color: var(--ink-3);
