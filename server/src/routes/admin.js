@@ -34,6 +34,8 @@ router.post('/dishes', dishController.create);
 router.put('/dishes/:id', dishController.update);
 router.delete('/dishes/:id', dishController.remove);
 router.patch('/dishes/:id/status', dishController.updateStatus);
+// 菜品上移/下移（商家在小程序里长按操作）
+router.post('/dishes/:id/move', dishController.move);
 
 router.get('/orders', adminController.listOrders);
 router.get('/orders/:id', adminController.getOrder);

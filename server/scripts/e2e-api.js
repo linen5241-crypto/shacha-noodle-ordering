@@ -97,7 +97,8 @@ async function main() {
   eq(store.status, 200, 'GET /store');
   const storeData = store.json.data;
   truthy(storeData && storeData.name, '门店有名称: ' + (storeData && storeData.name));
-  close(storeData.deliveryFee, 4, '配送费 = 4.00');
+  // 配送费是可运营配置（现在店里不收），用门店实际值做基数，别写死
+  const EXPECT_DELIVERY_FEE = Number(storeData.deliveryFee || 0);
   close(storeData.minOrderAmount, 15, '起送金额 = 15.00');
 
   const cats = await req('GET', '/categories');
@@ -182,8 +183,8 @@ async function main() {
   });
   eq(order2.status, 201, '配送下单创建成功');
   const o2 = order2.json.data;
-  close(o2.deliveryFee, 4, '配送费 = 4');
-  close(o2.totalAmount, 28, '总额 = 24 + 4 = 28');
+  close(o2.deliveryFee, EXPECT_DELIVERY_FEE, '配送费 = 门店配置(' + EXPECT_DELIVERY_FEE + ')');
+  close(o2.totalAmount, 24 + EXPECT_DELIVERY_FEE, '总额 = 24 + 配送费');
   await req('POST', `/orders/${o2.orderId}/pay`, { token });
   const detail2 = await req('GET', `/orders/${o2.orderId}`, { token });
   truthy(detail2.json.data.addressText, '地址快照已保存: ' + detail2.json.data.addressText);

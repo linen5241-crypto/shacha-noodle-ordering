@@ -99,6 +99,21 @@ export default function Dishes() {
     }
   };
 
+  // 菜品上下移动：顺序只在同一分类内生效，顾客端看到的就是这个顺序
+  const move = async (d, direction) => {
+    const id = d.id || d._id;
+    setError('');
+    try {
+      const res = await api.post('/api/v1/admin/dishes/' + id + '/move', { direction });
+      // axios: res.data 是 { code, data, message }
+      const body = res && res.data && res.data.data;
+      if (body && body.moved === false) setError(body.reason || '已经到边界了');
+      load();
+    } catch (e) {
+      setError((e.response && e.response.data && e.response.data.message) || e.message);
+    }
+  };
+
   const catName = (d) => {
     const id = d.categoryId;
     const hit = cats.find((c) => String(c.id || c._id) === String(id));
@@ -157,6 +172,8 @@ export default function Dishes() {
                     <span className={'badge ' + (isOn ? 'badge-ready' : 'badge-cancelled')}>{statusText(d.status)}</span>
                   </td>
                   <td data-label="操作" className="cell-actions">
+                    <button onClick={() => move(d, 'up')} title="上移一位">↑</button>
+                    <button onClick={() => move(d, 'down')} title="下移一位">↓</button>
                     <button onClick={() => toggle(d)}>{isOn ? '下架' : '上架'}</button>
                     <button onClick={() => edit(d)}>编辑</button>
                     <button className="danger" onClick={() => del(id)}>删除</button>

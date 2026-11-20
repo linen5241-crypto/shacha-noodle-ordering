@@ -12,7 +12,8 @@
   <view wx:elif="{{!dishes.length}}" class="md-empty">还没有菜品，点右上角「＋ 新增」</view>
 
   <view class="md-list">
-    <view class="md-item" wx:for="{{dishes}}" wx:key="id">
+    <view class="md-item" wx:for="{{dishes}}" wx:key="id"
+          data-id="{{item.id}}" data-name="{{item.name}}" bindlongpress="onLongPress">
       <image
         class="md-thumb"
         src="{{item.image}}"
@@ -34,6 +35,8 @@
         </view>
         <view class="md-ops">
           <view class="md-btn" data-id="{{item.id}}" bindtap="openEdit">编辑</view>
+          <view class="md-btn" data-id="{{item.id}}" data-dir="up" bindtap="move">↑ 上移</view>
+          <view class="md-btn" data-id="{{item.id}}" data-dir="down" bindtap="move">↓ 下移</view>
           <view class="md-btn" data-id="{{item.id}}" bindtap="toggleStatus">{{item.onSale ? '下架' : '上架'}}</view>
           <view class="md-btn danger" data-id="{{item.id}}" bindtap="remove">删除</view>
         </view>

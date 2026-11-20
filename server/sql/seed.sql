@@ -1,12 +1,21 @@
 INSERT INTO store (id, name, phone, address, open_time, close_time, delivery_fee, min_order_amount, delivery_enabled, pickup_enabled)
-VALUES (1, '沙茶面小馆', '13800000000', '厦门市思明区沙茶面街1号', '09:00:00', '22:00:00', 4.00, 15.00, 1, 1)
+VALUES (1, '沙茶面小馆', '13800000000', '厦门市思明区沙茶面街1号', '09:00:00', '22:00:00', 0.00, 15.00, 1, 1)
 ON DUPLICATE KEY UPDATE name=VALUES(name), phone=VALUES(phone), address=VALUES(address), open_time=VALUES(open_time), close_time=VALUES(close_time), delivery_fee=VALUES(delivery_fee), min_order_amount=VALUES(min_order_amount), delivery_enabled=VALUES(delivery_enabled), pickup_enabled=VALUES(pickup_enabled);
 
+-- 分类：主分类 + 加料/配料分类
+-- 注意：seed 只在「全新库」时执行（deploy.sh 会判断），不会覆盖商家改过的现网分类。
 INSERT INTO categories (id, name, sort) VALUES
 (1, '热销推荐', 1),
 (2, '经典沙茶面', 2),
 (3, '加料小食', 3),
-(4, '饮品', 4)
+(4, '饮品', 4),
+(5, '丸子类', 5),
+(6, '素菜', 6),
+(7, '肉类', 7),
+(8, '海鲜', 8),
+(9, '加面', 9),
+(10, '调料', 10),
+(11, '汤面分装', 11)
 ON DUPLICATE KEY UPDATE name=VALUES(name), sort=VALUES(sort);
 
 -- 显式 id + ON DUPLICATE：重复执行 db:init 不会再重复插入菜品（原先是纯 INSERT）
@@ -30,3 +39,6 @@ VALUES ('admin', '$2a$10$D7l9jniKJikDg8wmqM4/8.tQEgbHnAxTEh6Eu3HpyxZqIyiR50jsW',
 -- 部署脚本每次都会跑 initDb，如果这里回写密码，改过的后台密码会被重置回 admin123。
 -- 改密码用：node scripts/set-admin-password.js admin '新密码'
 ON DUPLICATE KEY UPDATE phone=VALUES(phone), name=VALUES(name);
+
+-- 菜品排序：按 id 回填，保证老库升级后顺序不变
+UPDATE dishes SET sort_order = id WHERE sort_order = 0;

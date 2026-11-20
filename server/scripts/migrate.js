@@ -88,6 +88,10 @@ async function main() {
   await addColumn(conn, 'store', 'payment_qr', 'VARCHAR(255)');
   await addColumn(conn, 'store', 'payment_tip', 'VARCHAR(255)');
 
+  // 菜品排序：商家可上下移动；老数据按 id 回填，保证原有顺序不变
+  await addColumn(conn, 'dishes', 'sort_order', 'INT NOT NULL DEFAULT 0');
+  await conn.query('UPDATE dishes SET sort_order = id WHERE sort_order = 0');
+
   // 新单推送配置存库：.env 不跟 git 走，换机器就会丢（迁移时就是这么丢的）
   await addColumn(conn, 'store', 'notify_webhook', 'VARCHAR(512)');
   await addColumn(conn, 'store', 'pushplus_token', 'VARCHAR(128)');

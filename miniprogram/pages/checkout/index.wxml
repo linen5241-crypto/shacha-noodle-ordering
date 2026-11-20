@@ -70,7 +70,7 @@
       <text>会员优惠（{{memberLevelName}}{{memberDiscountText}}）</text>
       <text class="discount">-¥{{discountEstimate}}</text>
     </view>
-    <view class="flex-between fee-row" wx:if="{{fulfillmentType==='delivery'}}">
+    <view class="flex-between fee-row" wx:if="{{fulfillmentType==='delivery' && deliveryFee > 0}}">
       <text>配送费</text><text>¥{{deliveryFeeText}}</text>
     </view>
     <view class="flex-between fee-row total"><text>合计</text><text class="price">¥{{payable}}</text></view>

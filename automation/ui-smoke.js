@@ -318,6 +318,42 @@ async function shot(mp, name) {
   ok((d.categories || []).length > 0, '分类下拉有数据', (d.categories || []).length);
   await shot(mp, '07-merchant-dishes');
 
+  // ---------- 7b. 菜品排序 ----------
+  console.log('\n=== 7b. 菜品排序 ===');
+  const dishOrderBefore = (d.dishes || []).map((x) => x.id);
+  ok(dishOrderBefore.length >= 2, '至少两道菜才能测排序', dishOrderBefore.length);
+  const moveBtn = await page.$('.md-btn[data-dir="up"]');
+  ok(Boolean(moveBtn), '菜品卡片有「↑ 上移」按钮');
+  const downBtn = await page.$('.md-btn[data-dir="down"]');
+  ok(Boolean(downBtn), '菜品卡片有「↓ 下移」按钮');
+
+  // 把某道「同分类里还有下一道」的菜下移一位，顺序应该变化；再上移复原，保证可重复执行
+  const list = d.dishes || [];
+  let moveIdx = -1;
+  for (let i = 0; i < list.length - 1; i++) {
+    if (list[i].cn && list[i].cn === list[i + 1].cn) { moveIdx = i; break; }
+  }
+  ok(moveIdx >= 0, '找到可移动的菜（同分类里还有下一道）', moveIdx);
+  if (moveIdx >= 0) {
+    const firstId = list[moveIdx].id;
+    const downBtns = await page.$$('.md-btn[data-dir="down"]');
+    await downBtns[moveIdx].tap();
+    await sleep(2200);
+    d = await page.data();
+    const moved = d.dishes || [];
+    ok(moved[moveIdx].id !== firstId, '下移后该位置换成了另一道菜', { before: firstId, after: moved[moveIdx].id });
+    await shot(mp, '07b-dishes-reordered');
+
+    // 复原：被移动的那道现在在 moveIdx+1，点它的上移
+    const upBtns = await page.$$('.md-btn[data-dir="up"]');
+    if (upBtns[moveIdx + 1]) {
+      await upBtns[moveIdx + 1].tap();
+      await sleep(2200);
+      d = await page.data();
+      ok((d.dishes || [])[moveIdx].id === firstId, '上移后已复原', { first: (d.dishes || [])[moveIdx].id });
+    }
+  }
+
   await mp.reLaunch('/pages/merchant-settings/index');
   page = await waitPath(mp, 'pages/merchant-settings/index');
   ok(page.path === 'pages/merchant-settings/index', '落到设置页', page.path);

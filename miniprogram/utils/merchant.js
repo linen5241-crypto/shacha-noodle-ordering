@@ -88,6 +88,7 @@ const merchant = {
   createDish: (data) => request('POST', '/admin/dishes', data),
   updateDish: (id, data) => request('PUT', '/admin/dishes/' + id, data),
   setDishStatus: (id, status) => request('PATCH', '/admin/dishes/' + id + '/status', { status }),
+  moveDish: (id, direction) => request('POST', '/admin/dishes/' + id + '/move', { direction }),
   deleteDish: (id) => request('DELETE', '/admin/dishes/' + id),
   createCategory: (name) => request('POST', '/admin/categories', { name }),
 

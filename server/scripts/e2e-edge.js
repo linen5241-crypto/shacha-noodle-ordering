@@ -187,6 +187,8 @@ async function call(method, path, body, token, extraHeaders) {
   const cid = cat.json.data.id;
   eq((await call('PUT', '/admin/categories/' + cid, { name: '边界测试分类2' }, at)).status, 200, '改分类');
   eq((await call('DELETE', '/admin/categories/' + cid)).status, 401, '未登录不能删分类');
+  // 清理：不删的话，本地开发库会越跑越多「边界测试分类2」，顾客端分类栏一片脏数据
+  eq((await call('DELETE', '/admin/categories/' + cid, undefined, at)).status, 200, '删除测试分类（清理）');
 
   // ---------- J. 上传 ----------
   console.log('\n=== J. 图片上传 ===');
@@ -204,6 +206,45 @@ async function call(method, path, body, token, extraHeaders) {
   eq(up.status, 200, '图片上传成功', upJson && upJson.data);
   const upUrl = upJson.data && (upJson.data.url || upJson.data.fullUrl);
   ok(Boolean(upUrl), '返回可访问地址', upUrl);
+
+  // ---------- J2. 菜品排序 ----------
+  console.log('\n=== J2. 菜品排序（上下移动） ===');
+  const sortCat = cats.json.data[0] && cats.json.data[0].id;
+  const mkA = await call('POST', '/admin/dishes', { name: '排序测试A', price: 5, categoryId: sortCat, stock: 10, status: 'on' }, at);
+  const mkB = await call('POST', '/admin/dishes', { name: '排序测试B', price: 6, categoryId: sortCat, stock: 10, status: 'on' }, at);
+  eq(mkA.status, 201, '[准备] 建排序测试菜 A');
+  eq(mkB.status, 201, '[准备] 建排序测试菜 B');
+  const idA = mkA.json.data.id;
+  const idB = mkB.json.data.id;
+  ok(mkB.json.data.sortOrder > mkA.json.data.sortOrder, '新菜排在已有菜之后', { A: mkA.json.data.sortOrder, B: mkB.json.data.sortOrder });
+
+  const orderOf = async () => {
+    const r = await call('GET', '/dishes?categoryId=' + sortCat);
+    return (r.json.data || []).map((d) => d.id);
+  };
+  const orderBefore = await orderOf();
+  ok(orderBefore.indexOf(idA) < orderBefore.indexOf(idB), '初始顺序 A 在 B 之前');
+
+  eq((await call('POST', '/admin/dishes/' + idB + '/move', { direction: 'up' }, at)).status, 200, 'B 上移成功');
+  const afterUp = await orderOf();
+  ok(afterUp.indexOf(idB) < afterUp.indexOf(idA), '上移后 B 到 A 前面', { before: orderBefore.slice(-3), after: afterUp.slice(-3) });
+
+  eq((await call('POST', '/admin/dishes/' + idB + '/move', { direction: 'down' }, at)).status, 200, 'B 下移成功');
+  const afterDown = await orderOf();
+  ok(afterDown.indexOf(idA) < afterDown.indexOf(idB), '下移后恢复 A 在 B 之前');
+
+  // 边界：把整个分类的第一道菜继续上移，应返回 moved:false 而不是报错
+  const firstId = afterDown[0];
+  const edge = await call('POST', '/admin/dishes/' + firstId + '/move', { direction: 'up' }, at);
+  eq(edge.status, 200, '第一道菜上移：不报错');
+  eq(edge.json.data.moved, false, '第一道菜上移：返回 moved=false');
+
+  eq((await call('POST', '/admin/dishes/' + idA + '/move', { direction: 'left' }, at)).status, 400, '非法方向被拒');
+  eq((await call('POST', '/admin/dishes/999999/move', { direction: 'up' }, at)).status, 404, '不存在的菜品 404');
+  eq((await call('POST', '/admin/dishes/' + idA + '/move', { direction: 'up' })).status, 401, '未登录不能移动菜品');
+
+  await call('DELETE', '/admin/dishes/' + idA, undefined, at);
+  await call('DELETE', '/admin/dishes/' + idB, undefined, at);
 
   // ---------- K. 推送配置 ----------
   console.log('\n=== K. 新单推送配置 ===');

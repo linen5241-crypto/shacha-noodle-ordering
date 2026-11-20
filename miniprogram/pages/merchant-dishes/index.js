@@ -182,6 +182,46 @@ Page({
       });
   },
 
+  /**
+   * 调整菜品顺序。
+   * 两种入口：卡片上的「↑ 上移 / ↓ 下移」按钮，以及长按卡片弹出的菜单。
+   * 顺序只在同一分类内生效（分类之间不互相影响），顾客端点单页看到的就是这个顺序。
+   */
+  move(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const dir = e.currentTarget.dataset.dir;
+    if (!id || !dir) return;
+    this.applyMove(id, dir);
+  },
+
+  onLongPress(e) {
+    const id = Number(e.currentTarget.dataset.id);
+    const name = e.currentTarget.dataset.name || '这道菜';
+    if (!id) return;
+    wx.vibrateShort({ type: 'light' });
+    wx.showActionSheet({
+      alertText: name,
+      itemList: ['上移一位', '下移一位'],
+      success: (r) => {
+        this.applyMove(id, r.tapIndex === 0 ? 'up' : 'down');
+      },
+      fail: () => { /* 用户取消 */ }
+    });
+  },
+
+  applyMove(id, dir) {
+    if (this._moving) return;
+    this._moving = true;
+    merchant.moveDish(id, dir)
+      .then((res) => {
+        const moved = res && res.moved !== false;
+        wx.showToast({ title: moved ? (dir === 'up' ? '已上移' : '已下移') : (res && res.reason) || '已到边界', icon: 'none' });
+        return this.load(true);
+      })
+      .catch((err) => wx.showToast({ title: (err && err.message) || '移动失败', icon: 'none' }))
+      .then(() => { this._moving = false; }, () => { this._moving = false; });
+  },
+
   toggleStatus(e) {
     const id = Number(e.currentTarget.dataset.id);
     const d = (this.data.dishes || []).find((x) => x.id === id);

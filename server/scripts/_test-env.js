@@ -88,6 +88,43 @@ async function clearDbNotify() {
   return true;
 }
 
+/**
+ * 把在售菜品的库存补到至少 100。
+ *
+ * 为什么需要：e2e 会真的下单，下单会扣库存。同一个本地开发库反复跑测试，
+ * 种子菜品的库存会被卖光，之后所有「下单」断言都会因为「库存不足」失败——
+ * 看起来像代码坏了，其实是测试数据被耗尽。这里在启动时兜一下底，让套件可重复执行。
+ *
+ * 只调整库存低于 50 的在售菜品，不动价格/名称/分类。
+ */
+async function ensureDishStock() {
+  const login = await getJson(BASE + '/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'admin', password: process.env.ADMIN_PASSWORD || 'admin123' })
+  }).catch(() => ({ status: 0 }));
+  const token = login.json && login.json.data && login.json.data.token;
+  if (!token) return false;
+
+  const list = await getJson(BASE + '/admin/dishes', {
+    headers: { Authorization: 'Bearer ' + token }
+  }).catch(() => ({ status: 0 }));
+  const dishes = (list.json && list.json.data) || [];
+  let fixed = 0;
+  for (const d of dishes) {
+    if (String(d.status) !== 'on') continue;
+    if (Number(d.stock) >= 50) continue;
+    const r = await getJson(BASE + '/admin/dishes/' + d.id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ stock: 100 })
+    }).catch(() => ({ status: 0 }));
+    if (r.status === 200) fixed += 1;
+  }
+  if (fixed) console.log('[test-env] 补库存：' + fixed + ' 个在售菜品库存已回补到 100');
+  return true;
+}
+
 async function start() {
   // 1) 调用方显式指定了后端 —— 尊重它，但提醒一句
   if (process.env.E2E_BASE) {
@@ -138,6 +175,7 @@ async function start() {
 
   await waitReady(30000);
   await clearDbNotify();
+  await ensureDishStock();
   console.log('[test-env] 就绪：' + BASE);
   return BASE;
 }
@@ -153,4 +191,4 @@ async function stop() {
   ownServer = false;
 }
 
-module.exports = { start, stop, BASE };
+module.exports = { start, stop, BASE, ensureDishStock };
