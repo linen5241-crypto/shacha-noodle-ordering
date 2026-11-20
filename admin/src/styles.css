@@ -450,3 +450,43 @@ button.danger {
   background: #fff;
 }
 
+
+/* ---------- 规格编辑（菜品表单） ---------- */
+.spec-editor {
+  display: block;
+  border: 1px solid #E2DDD2;
+  border-radius: 10px;
+  padding: 12px;
+  background: #FBF9F4;
+}
+.spec-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+}
+.spec-title .muted { font-weight: 400; font-size: 12px; color: #8A8479; }
+.spec-group {
+  border: 1px dashed #D8D2C6;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+  background: #fff;
+}
+.spec-group-head { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.spec-group-head input { flex: 1; font-weight: 600; }
+.spec-opt { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.spec-opt input:first-child { flex: 1; }
+.spec-delta { width: 90px; text-align: center; }
+.btn-mini {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #E2DDD2;
+  background: #fff;
+  color: #5B554D;
+  cursor: pointer;
+}
+.btn-mini.danger { color: #B3261E; border-color: #F0CFCB; }

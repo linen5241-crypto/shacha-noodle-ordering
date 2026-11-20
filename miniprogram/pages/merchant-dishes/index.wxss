@@ -104,6 +104,8 @@
   border-bottom: 1rpx solid #F0EDE6;
 }
 .md-row-col { flex-direction: column; align-items: stretch; gap: 12rpx; }
+/* 竖排时标题占满一行，否则「规格（顾客要选的）」这种长标题会被挤成三行 */
+.md-row-col .md-label { width: auto; }
 .md-label { width: 110rpx; flex: none; font-size: 26rpx; color: #5B554D; }
 .md-input { flex: 1; font-size: 28rpx; }
 .md-picker { flex: 1; }
@@ -117,3 +119,51 @@
 }
 .md-hint { font-size: 22rpx; color: #9A948A; }
 .md-sheet-foot { display: flex; gap: 16rpx; margin-top: 28rpx; }
+
+/* ---------- 规格编辑 ---------- */
+.spec-group {
+  margin-top: var(--sp-3);
+  padding: 16rpx;
+  border: 1rpx solid #E2DDD2;
+  border-radius: 16rpx;
+  background: #FBF9F4;
+}
+.spec-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.spec-name { flex: 1; font-weight: 600; }
+/* 让「细面」这类选项看起来是可编辑的输入框，而不是静态文字 */
+.spec-name, .spec-opt-name { border-bottom: 1rpx dashed #D8D2C6; padding-bottom: 4rpx; }
+.spec-del { flex: none; }
+.spec-opt-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 10rpx;
+}
+.spec-opt-name { flex: 1; }
+.spec-opt-delta { width: 130rpx; flex: none; text-align: center; }
+.spec-del-opt {
+  flex: none;
+  width: 52rpx;
+  height: 52rpx;
+  line-height: 52rpx;
+  text-align: center;
+  color: #B3261E;
+  font-size: 26rpx;
+  border-radius: 50%;
+  background: #FCEDEB;
+}
+.spec-add-opt {
+  margin-top: 12rpx;
+  align-self: flex-start;
+  font-size: 22rpx;
+}
+.spec-add {
+  margin-top: var(--sp-3);
+  align-self: flex-start;
+  border-style: dashed;
+  color: var(--accent-deep);
+}

@@ -89,6 +89,32 @@
         </view>
         <text class="md-hint">建议 1:1 方图，5MB 以内；上传后可直接用</text>
       </view>
+
+      <!-- 规格：顾客下单时要选的选项，比如「面条 → 细面/粗面/米粉」 -->
+      <view class="md-row md-row-col">
+        <text class="md-label">规格</text>
+        <text class="md-hint">例：规格名「面条」，选项「细面、粗面、米粉」。不填就不用选。</text>
+
+        <view wx:for="{{form.specs}}" wx:for-item="g" wx:for-index="gi" wx:key="index" class="spec-group">
+          <view class="spec-head">
+            <input class="md-input spec-name" value="{{g.name}}" placeholder="规格名，如 面条"
+                   data-g="{{gi}}" bindinput="onSpecName" />
+            <view class="md-btn danger spec-del" data-g="{{gi}}" bindtap="removeSpec">删除</view>
+          </view>
+
+          <view wx:for="{{g.options}}" wx:for-item="o" wx:for-index="oi" wx:key="index" class="spec-opt-row">
+            <input class="md-input spec-opt-name" value="{{o.name}}" placeholder="选项，如 细面"
+                   data-g="{{gi}}" data-o="{{oi}}" bindinput="onOptName" />
+            <input class="md-input spec-opt-delta" value="{{o.priceDelta}}" placeholder="加价"
+                   data-g="{{gi}}" data-o="{{oi}}" bindinput="onOptDelta" />
+            <view class="spec-del-opt" data-g="{{gi}}" data-o="{{oi}}" bindtap="removeOption">✕</view>
+          </view>
+
+          <view class="md-btn spec-add-opt" data-g="{{gi}}" bindtap="addOption">＋ 加选项</view>
+        </view>
+
+        <view class="md-btn spec-add" bindtap="addSpec">＋ 加一组规格</view>
+      </view>
     </view>
 
     <view class="md-sheet-foot">

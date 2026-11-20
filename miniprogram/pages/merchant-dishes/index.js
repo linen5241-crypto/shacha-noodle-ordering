@@ -118,6 +118,80 @@ Page({
   onPrice(e) { this.setData({ 'form.price': e.detail.value }); },
   onDesc(e) { this.setData({ 'form.description': e.detail.value }); },
   onStock(e) { this.setData({ 'form.stock': e.detail.value }); },
+
+  // ---------- 规格编辑 ----------
+  // 数据结构：[{ name: '面条', options: [{ name: '细面', priceDelta: 0 }] }]
+  _specs() {
+    const f = this.data.form;
+    return f && Array.isArray(f.specs) ? JSON.parse(JSON.stringify(f.specs)) : [];
+  },
+  _setSpecs(specs) { this.setData({ 'form.specs': specs }); },
+
+  addSpec() {
+    const specs = this._specs();
+    if (specs.length >= 6) return wx.showToast({ title: '最多 6 组规格', icon: 'none' });
+    specs.push({ name: '', options: [{ name: '', priceDelta: 0 }] });
+    this._setSpecs(specs);
+  },
+  removeSpec(e) {
+    const g = Number(e.currentTarget.dataset.g);
+    const specs = this._specs();
+    specs.splice(g, 1);
+    this._setSpecs(specs);
+  },
+  onSpecName(e) {
+    const g = Number(e.currentTarget.dataset.g);
+    const specs = this._specs();
+    if (!specs[g]) return;
+    specs[g].name = e.detail.value;
+    this._setSpecs(specs);
+  },
+  addOption(e) {
+    const g = Number(e.currentTarget.dataset.g);
+    const specs = this._specs();
+    if (!specs[g]) return;
+    if (specs[g].options.length >= 12) return wx.showToast({ title: '每组最多 12 个选项', icon: 'none' });
+    specs[g].options.push({ name: '', priceDelta: 0 });
+    this._setSpecs(specs);
+  },
+  removeOption(e) {
+    const g = Number(e.currentTarget.dataset.g);
+    const o = Number(e.currentTarget.dataset.o);
+    const specs = this._specs();
+    if (!specs[g] || !specs[g].options) return;
+    specs[g].options.splice(o, 1);
+    this._setSpecs(specs);
+  },
+  onOptName(e) {
+    const g = Number(e.currentTarget.dataset.g);
+    const o = Number(e.currentTarget.dataset.o);
+    const specs = this._specs();
+    if (!specs[g] || !specs[g].options[o]) return;
+    specs[g].options[o].name = e.detail.value;
+    this._setSpecs(specs);
+  },
+  onOptDelta(e) {
+    const g = Number(e.currentTarget.dataset.g);
+    const o = Number(e.currentTarget.dataset.o);
+    const specs = this._specs();
+    if (!specs[g] || !specs[g].options[o]) return;
+    const raw = String(e.detail.value || '').trim();
+    specs[g].options[o].priceDelta = raw === '' ? 0 : (Number(raw) || 0);
+    this._setSpecs(specs);
+  },
+
+  /** 保存前清洗：丢掉空的选项和空的规格组，避免顾客端出现空白按钮 */
+  _cleanSpecs() {
+    const specs = this._specs() || [];
+    return specs
+      .map((g) => ({
+        name: String(g.name || '').trim(),
+        options: (g.options || [])
+          .map((o) => ({ name: String(o.name || '').trim(), priceDelta: Number(o.priceDelta) || 0 }))
+          .filter((o) => o.name)
+      }))
+      .filter((g) => g.name && g.options.length);
+  },
   onCatChange(e) {
     const i = Number(e.detail.value);
     const c = (this.data.categories || [])[i];
@@ -166,7 +240,7 @@ Page({
       categoryId: f.categoryId,
       stock: Number(f.stock) || 0,
       status: f.status === 'on' ? 'on' : 'off',
-      specs: f.specs || []
+      specs: this._cleanSpecs()
     };
     this.setData({ saving: true });
     const req = f.id ? merchant.updateDish(f.id, payload) : merchant.createDish(payload);
