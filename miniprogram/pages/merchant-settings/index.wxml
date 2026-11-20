@@ -16,6 +16,58 @@
     </view>
   </view>
 
+  <!-- 首页轮播图 -->
+  <view class="ms-card">
+    <view class="ms-card-title">首页轮播图</view>
+    <text class="ms-row-hint">顾客点单页最上面那 3 张图。建议横图（16:9 左右），单张 5MB 以内；不传就用内置默认图。</text>
+    <view class="ms-banners">
+      <view class="ms-banner-slot" wx:for="{{banners}}" wx:key="index" wx:for-index="bi">
+        <image wx:if="{{item}}" class="ms-banner-img" src="{{item}}" mode="aspectFill"
+               data-idx="{{bi}}" bindtap="previewBanner" />
+        <view wx:else class="ms-banner-empty" data-idx="{{bi}}" bindtap="pickBanner">
+          <text class="ms-banner-plus">＋</text>
+          <text class="ms-banner-tip">第 {{bi + 1}} 张</text>
+        </view>
+        <view class="ms-banner-ops">
+          <text wx:if="{{item}}" class="ms-banner-op" data-idx="{{bi}}" bindtap="pickBanner">{{uploadingBannerAt === bi ? '上传中…' : '换图'}}</text>
+          <text wx:if="{{item}}" class="ms-banner-op danger" data-idx="{{bi}}" bindtap="removeBanner">删除</text>
+        </view>
+      </view>
+    </view>
+    <text class="ms-row-hint" wx:if="{{savingBanners}}">保存中…</text>
+  </view>
+
+  <!-- 营业与配送 -->
+  <view class="ms-card">
+    <view class="ms-card-title">营业与配送</view>
+    <text class="ms-row-hint">营业时间显示在点单页上方；起送价只在「外卖配送」时生效（起送价为 0 表示不限）。</text>
+
+    <view class="ms-field">
+      <text class="ms-field-label">开始营业</text>
+      <picker class="ms-field-input" mode="time" value="{{openTime}}" bindchange="onOpenTime">
+        <view class="ms-field-value">{{openTime}} ›</view>
+      </picker>
+    </view>
+    <view class="ms-field">
+      <text class="ms-field-label">打烊</text>
+      <picker class="ms-field-input" mode="time" value="{{closeTime}}" bindchange="onCloseTime">
+        <view class="ms-field-value">{{closeTime}} ›</view>
+      </picker>
+    </view>
+    <view class="ms-field">
+      <text class="ms-field-label">起送价</text>
+      <input class="ms-field-input" type="digit" value="{{minOrderAmount}}" placeholder="例如 15，0 表示不限" bindinput="onMinOrder" />
+    </view>
+    <view class="ms-field">
+      <text class="ms-field-label">配送费</text>
+      <input class="ms-field-input" type="digit" value="{{deliveryFee}}" placeholder="例如 4，0 表示免配送费" bindinput="onDeliveryFee" />
+    </view>
+
+    <view class="ms-actions">
+      <view class="ms-btn primary" bindtap="saveStoreSettings">{{savingStore ? '保存中…' : '保存营业设置'}}</view>
+    </view>
+  </view>
+
   <!-- 线下收款码 -->
   <view class="ms-card">
     <view class="ms-card-title">线下收款码</view>

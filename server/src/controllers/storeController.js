@@ -1,5 +1,17 @@
 const db = require('../config/db');
 
+/** 首页轮播图存的是 JSON 数组字符串；解析失败就当空数组，别让门店接口 500 */
+function parseBanners(value) {
+  if (Array.isArray(value)) return value.filter((x) => typeof x === 'string' && x.trim());
+  if (typeof value !== 'string' || !value.trim()) return [];
+  try {
+    const arr = JSON.parse(value);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === 'string' && x.trim()) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 async function getStore(req, res) {
   const [rows] = await db.query('SELECT * FROM store LIMIT 1');
   if (!rows.length) return res.status(404).json({ code: 404, message: 'Store not found' });
@@ -19,7 +31,91 @@ async function getStore(req, res) {
       pickupEnabled: Boolean(s.pickup_enabled),
       acceptingOrders: s.accepting_orders === undefined ? true : Boolean(s.accepting_orders),
       paymentQr: s.payment_qr || '',
-      paymentTip: s.payment_tip || ''
+      paymentTip: s.payment_tip || '',
+      // 首页轮播图；空数组时小程序端用内置默认图
+      banners: parseBanners(s.banners)
+    },
+    message: 'ok'
+  });
+}
+
+/** 商家：设置首页轮播图（最多 5 张，传空数组等于恢复默认图） */
+async function setBanners(req, res) {
+  const body = req.body || {};
+  if (!Array.isArray(body.banners)) {
+    return res.status(400).json({ code: 400, message: 'banners must be an array' });
+  }
+  const list = body.banners
+    .map((x) => String(x || '').trim())
+    .filter(Boolean)
+    .slice(0, 5);
+  await db.query('UPDATE store SET banners = ?', [JSON.stringify(list)]);
+  return res.json({ code: 0, data: { banners: list }, message: 'ok' });
+}
+
+/**
+ * 商家：改营业时间 / 起送价 / 配送费。
+ * 只更新传了的字段（COALESCE 保留其余），避免商家调营业时间把配送费清空。
+ */
+async function updateSettings(req, res) {
+  const body = req.body || {};
+  const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+  let openTime = null;
+  let closeTime = null;
+  if (body.openTime !== undefined) {
+    const v = String(body.openTime || '').trim();
+    if (!TIME_RE.test(v)) return res.status(400).json({ code: 400, message: '营业时间格式应为 HH:MM' });
+    openTime = v + ':00';
+  }
+  if (body.closeTime !== undefined) {
+    const v = String(body.closeTime || '').trim();
+    if (!TIME_RE.test(v)) return res.status(400).json({ code: 400, message: '打烊时间格式应为 HH:MM' });
+    closeTime = v + ':00';
+  }
+
+  let minOrderAmount = null;
+  if (body.minOrderAmount !== undefined) {
+    const n = Number(body.minOrderAmount);
+    if (!Number.isFinite(n) || n < 0) {
+      return res.status(400).json({ code: 400, message: '起送价不能为负' });
+    }
+    minOrderAmount = n;
+  }
+
+  let deliveryFee = null;
+  if (body.deliveryFee !== undefined) {
+    const n = Number(body.deliveryFee);
+    if (!Number.isFinite(n) || n < 0) {
+      return res.status(400).json({ code: 400, message: '配送费不能为负' });
+    }
+    deliveryFee = n;
+  }
+
+  if (openTime === null && closeTime === null && minOrderAmount === null && deliveryFee === null) {
+    return res.status(400).json({ code: 400, message: '没有要更新的字段' });
+  }
+
+  await db.query(
+    `UPDATE store SET
+       open_time = COALESCE(?, open_time),
+       close_time = COALESCE(?, close_time),
+       min_order_amount = COALESCE(?, min_order_amount),
+       delivery_fee = COALESCE(?, delivery_fee)`,
+    [openTime, closeTime, minOrderAmount, deliveryFee]
+  );
+  const [rows] = await db.query(
+    'SELECT open_time, close_time, min_order_amount, delivery_fee FROM store LIMIT 1'
+  );
+  const s = rows[0] || {};
+  const hm = (t) => (typeof t === 'string' ? t.slice(0, 5) : t);
+  return res.json({
+    code: 0,
+    data: {
+      openTime: hm(s.open_time),
+      closeTime: hm(s.close_time),
+      minOrderAmount: Number(s.min_order_amount),
+      deliveryFee: Number(s.delivery_fee)
     },
     message: 'ok'
   });
@@ -129,4 +225,4 @@ async function testNotify(req, res) {
   });
 }
 
-module.exports = { getStore, setAccepting, setPayment, getNotify, setNotify, testNotify };
+module.exports = { getStore, setAccepting, setPayment, setBanners, updateSettings, getNotify, setNotify, testNotify };

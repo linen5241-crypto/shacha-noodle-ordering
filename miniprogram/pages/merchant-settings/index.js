@@ -13,6 +13,16 @@ Page({
     saving: false,
     loading: true,
     uploadingQr: false,
+    // 首页轮播图（固定 3 个位置，空字符串表示没设置）
+    banners: ['', '', ''],
+    uploadingBannerAt: -1,
+    savingBanners: false,
+    // 营业时间 / 起送价 / 配送费
+    openTime: '09:00',
+    closeTime: '22:00',
+    minOrderAmount: '',
+    deliveryFee: '',
+    savingStore: false,
     // 新单推送
     notify: { webhook: '', pushplus: '', configured: false, source: '' },
     notifySaving: false,
@@ -93,15 +103,121 @@ Page({
       merchant.me().catch(() => null)
     ]).then(([store, me]) => {
       const s = store || {};
+      // 轮播图固定 3 个位置，不足补空
+      const saved = Array.isArray(s.banners) ? s.banners : [];
+      const banners = [0, 1, 2].map((i) => saved[i] || '');
       this.setData({
         store: s,
         me,
         accepting: s.acceptingOrders !== false,
         paymentQr: s.paymentQr || '',
         paymentTip: s.paymentTip || '',
+        banners,
+        openTime: (s.openTime || '09:00').slice(0, 5),
+        closeTime: (s.closeTime || '22:00').slice(0, 5),
+        minOrderAmount: s.minOrderAmount == null ? '' : String(s.minOrderAmount),
+        deliveryFee: s.deliveryFee == null ? '' : String(s.deliveryFee),
         loading: false
       });
     });
+  },
+
+  // ---------- 营业时间 / 起送价 / 配送费 ----------
+  onOpenTime(e) { this.setData({ openTime: e.detail.value }); },
+  onCloseTime(e) { this.setData({ closeTime: e.detail.value }); },
+  onMinOrder(e) { this.setData({ minOrderAmount: e.detail.value }); },
+  onDeliveryFee(e) { this.setData({ deliveryFee: e.detail.value }); },
+
+  saveStoreSettings() {
+    if (this.data.savingStore) return;
+    const openTime = String(this.data.openTime || '').trim();
+    const closeTime = String(this.data.closeTime || '').trim();
+    if (!openTime || !closeTime) return wx.showToast({ title: '请选择营业时间', icon: 'none' });
+    const minOrder = Number(this.data.minOrderAmount);
+    const fee = Number(this.data.deliveryFee);
+    if (!(minOrder >= 0)) return wx.showToast({ title: '起送价不能为负', icon: 'none' });
+    if (!(fee >= 0)) return wx.showToast({ title: '配送费不能为负', icon: 'none' });
+
+    this.setData({ savingStore: true });
+    merchant.saveStoreSettings({
+      openTime,
+      closeTime,
+      minOrderAmount: minOrder,
+      deliveryFee: fee
+    })
+      .then((data) => {
+        this.setData({
+          savingStore: false,
+          openTime: (data.openTime || openTime).slice(0, 5),
+          closeTime: (data.closeTime || closeTime).slice(0, 5),
+          minOrderAmount: String(data.minOrderAmount == null ? minOrder : data.minOrderAmount),
+          deliveryFee: String(data.deliveryFee == null ? fee : data.deliveryFee)
+        });
+        wx.showToast({ title: '已保存', icon: 'success' });
+      })
+      .catch((err) => {
+        this.setData({ savingStore: false });
+        wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' });
+      });
+  },
+
+  // ---------- 首页轮播图 ----------
+  /** 点某个位置：选图 → 上传 → 回填 → 自动保存 */
+  pickBanner(e) {
+    const idx = Number(e.currentTarget.dataset.idx);
+    if (this.data.uploadingBannerAt >= 0) return;
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sizeType: ['compressed'],
+      success: (res) => {
+        const file = (res.tempFiles || [])[0];
+        if (!file) return;
+        this.setData({ uploadingBannerAt: idx });
+        merchant.uploadImage(file.tempFilePath)
+          .then((data) => {
+            const url = data.fullUrl || data.url || '';
+            const banners = this.data.banners.slice();
+            banners[idx] = url;
+            this.setData({ uploadingBannerAt: -1, banners });
+            return this.saveBanners(true);
+          })
+          .catch((err) => {
+            this.setData({ uploadingBannerAt: -1 });
+            wx.showToast({ title: (err && err.message) || '上传失败', icon: 'none' });
+          });
+      }
+    });
+  },
+
+  removeBanner(e) {
+    const idx = Number(e.currentTarget.dataset.idx);
+    const banners = this.data.banners.slice();
+    banners[idx] = '';
+    this.setData({ banners });
+    this.saveBanners(true);
+  },
+
+  previewBanner(e) {
+    const idx = Number(e.currentTarget.dataset.idx);
+    const url = this.data.banners[idx];
+    if (url) wx.previewImage({ urls: [url] });
+  },
+
+  /** silent=true 时用于上传后自动保存，为了少一次点击 */
+  saveBanners(silent) {
+    if (this.data.savingBanners) return Promise.resolve();
+    this.setData({ savingBanners: true });
+    const list = this.data.banners.filter(Boolean);
+    return merchant.setBanners(list)
+      .then(() => {
+        this.setData({ savingBanners: false });
+        wx.showToast({ title: silent ? '已更新首页图片' : '已保存', icon: 'success' });
+      })
+      .catch((err) => {
+        this.setData({ savingBanners: false });
+        wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' });
+      });
   },
 
   onToggleAccepting(e) {

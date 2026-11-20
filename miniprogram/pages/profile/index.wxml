@@ -48,4 +48,7 @@
     <image class="ic merchant-card-arrow" src="/images/icons/chevron.png" mode="aspectFit" />
   </view>
   <view wx:else class="merchant-entry" bindtap="goMerchant">商家入口</view>
+
+  <!-- 底部版本号：方便区分开发版/体验版/正式版 -->
+  <view class="app-version">{{versionText}}</view>
 </view>

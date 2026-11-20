@@ -240,3 +240,13 @@
   filter: invert(1);
 }
 
+
+/* 底部版本号：安静地放在最下面空白处 */
+.app-version {
+  margin-top: 48rpx;
+  padding-bottom: 40rpx;
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  letter-spacing: 0.5rpx;
+}

@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS store (
   accepting_orders TINYINT(1) NOT NULL DEFAULT 1,
   payment_qr VARCHAR(255),
   payment_tip VARCHAR(255),
+  banners TEXT,
   notify_webhook VARCHAR(512),
   pushplus_token VARCHAR(128)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

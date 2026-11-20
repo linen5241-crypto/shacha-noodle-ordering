@@ -46,9 +46,12 @@ Page({
       if (!s) return;
       // 后端返回 HH:MM:SS，展示用 HH:MM
       const hm = (t) => (typeof t === 'string' ? t.slice(0, 5) : t);
-      this.setData({
+      const patch = {
         store: Object.assign({}, s, { openTime: hm(s.openTime), closeTime: hm(s.closeTime) })
-      });
+      };
+      // 商家在后台传过轮播图就用后台上传的，没传过则继续用内置默认图
+      if (Array.isArray(s.banners) && s.banners.length) patch.banners = s.banners;
+      this.setData(patch);
       // 门店暂停接单：本次打开只弹一次，页面上另有常驻提示条
       if (s.acceptingOrders === false && !this._pauseNotified) {
         this._pauseNotified = true;

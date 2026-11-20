@@ -1,11 +1,31 @@
 const auth = require('../../utils/auth');
 const api = require('../../utils/api');
 const merchant = require('../../utils/merchant');
+const config = require('../../utils/config');
+
+const ENV_LABEL = { develop: '开发版', trial: '体验版', release: '正式版' };
+
+/**
+ * 底部版本号。
+ * 体验版/正式版能拿到真实版本号（如 1.0.7）；开发者工具里 version 为空，
+ * 只显示「开发版」，避免把人骗了。
+ */
+function buildVersionText() {
+  let version = '';
+  try {
+    const info = wx.getAccountInfoSync();
+    version = (info && info.miniProgram && info.miniProgram.version) || '';
+  } catch (e) { /* 老基础库没有这个 API */ }
+  const env = (config && config.ENV_VERSION) || 'develop';
+  const label = ENV_LABEL[env] || '开发版';
+  return version ? 'v' + version + ' · ' + label : label;
+}
 
 Page({
   goPrivacy() { wx.navigateTo({ url: '/pages/privacy/index' }); },
-  data: { user: null, loggedIn: false, member: null, isMerchant: false, merchantName: '' },
+  data: { user: null, loggedIn: false, member: null, isMerchant: false, merchantName: '', versionText: '' },
   onShow() {
+    this.setData({ versionText: buildVersionText() });
     const u = auth.getUser();
     const t = auth.getToken();
     this.setData({ user: u, loggedIn: !!t });

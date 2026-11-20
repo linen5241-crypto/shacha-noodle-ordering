@@ -92,6 +92,9 @@ async function main() {
   await addColumn(conn, 'dishes', 'sort_order', 'INT NOT NULL DEFAULT 0');
   await conn.query('UPDATE dishes SET sort_order = id WHERE sort_order = 0');
 
+  // 首页轮播图（JSON 数组字符串），为空时小程序用内置默认图
+  await addColumn(conn, 'store', 'banners', 'TEXT');
+
   // 新单推送配置存库：.env 不跟 git 走，换机器就会丢（迁移时就是这么丢的）
   await addColumn(conn, 'store', 'notify_webhook', 'VARCHAR(512)');
   await addColumn(conn, 'store', 'pushplus_token', 'VARCHAR(128)');
