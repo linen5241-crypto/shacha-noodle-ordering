@@ -362,6 +362,33 @@ async function shot(mp, name) {
   ok(typeof d.notify.configured === 'boolean', '推送配置状态已取到', d.notify && d.notify.configured);
   await shot(mp, '08-merchant-settings');
 
+  // ---------- 7c. 分类顺序 ----------
+  console.log('\n=== 7c. 分类顺序 ===');
+  ok((d.cats || []).length >= 2, '设置页拿到了分类列表', (d.cats || []).length);
+  const catRows = await page.$$('.ms-cat-row');
+  ok(catRows.length === (d.cats || []).length, '分类行数与数据一致', catRows.length);
+  const upBtns = await page.$$('.ms-cat-btn[data-dir="up"]');
+  const downBtns = await page.$$('.ms-cat-btn[data-dir="down"]');
+  ok(upBtns.length === (d.cats || []).length, '每行都有 ↑ 按钮', upBtns.length);
+  ok(downBtns.length === (d.cats || []).length, '每行都有 ↓ 按钮', downBtns.length);
+
+  // 把第 2 个分类上移一位，再下移复原
+  const catsBefore = (d.cats || []).map((c) => c.id);
+  if (catsBefore.length >= 2) {
+    await upBtns[1].tap();
+    await sleep(2500);
+    d = await page.data();
+    const catsAfter = (d.cats || []).map((c) => c.id);
+    ok(catsAfter[0] === catsBefore[1], '第 2 个分类已移到第一位', { before: catsBefore.slice(0, 2), after: catsAfter.slice(0, 2) });
+
+    const downBtns2 = await page.$$('.ms-cat-btn[data-dir="down"]');
+    await downBtns2[0].tap();
+    await sleep(2500);
+    d = await page.data();
+    const catsRestored = (d.cats || []).map((c) => c.id);
+    ok(catsRestored.join(',') === catsBefore.join(','), '已复原为原顺序');
+  }
+
   // ---------- 8. 顾客端回到订单列表 ----------
   console.log('\n=== 8. 顾客订单列表 ===');
   await mp.callWxMethod('removeStorageSync', 'merchantToken').catch(() => {});

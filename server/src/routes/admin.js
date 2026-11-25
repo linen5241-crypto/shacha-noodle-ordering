@@ -33,6 +33,9 @@ router.post('/notify-test', storeController.testNotify);
 router.post('/categories', categoryController.create);
 router.put('/categories/:id', categoryController.update);
 router.delete('/categories/:id', categoryController.remove);
+// 分类排序（商家调整点单页左侧分类的顺序）
+router.post('/categories/:id/move', categoryController.move);
+router.post('/categories/:id/move-end', categoryController.moveToEnd);
 
 router.post('/dishes', dishController.create);
 router.put('/dishes/:id', dishController.update);

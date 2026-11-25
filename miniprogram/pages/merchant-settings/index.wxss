@@ -129,3 +129,33 @@
 }
 .ms-field-input { flex: 1; font-size: 28rpx; text-align: right; }
 .ms-field-value { font-size: 28rpx; color: #2B2622; }
+
+/* ---------- 分类顺序 ---------- */
+.ms-cats { margin-top: var(--sp-2, 12rpx); }
+.ms-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #F0EDE6;
+}
+.ms-cat-idx {
+  width: 36rpx;
+  flex: none;
+  font-size: 22rpx;
+  color: #9A948A;
+  font-variant-numeric: tabular-nums;
+}
+.ms-cat-name { flex: 1; font-size: 27rpx; color: #2B2622; }
+.ms-cat-count { flex: none; font-size: 22rpx; color: #9A948A; }
+.ms-cat-ops { display: flex; gap: 10rpx; flex: none; }
+.ms-cat-btn {
+  min-width: 56rpx;
+  padding: 6rpx 10rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: #5B554D;
+  border: 1rpx solid #E2DDD2;
+  border-radius: 8rpx;
+  background: #fff;
+}

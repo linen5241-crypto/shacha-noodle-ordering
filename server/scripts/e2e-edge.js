@@ -192,6 +192,51 @@ async function call(method, path, body, token, extraHeaders) {
   // 清理：不删的话，本地开发库会越跑越多「边界测试分类2」，顾客端分类栏一片脏数据
   eq((await call('DELETE', '/admin/categories/' + cid, undefined, at)).status, 200, '删除测试分类（清理）');
 
+  // ---------- I2. 分类排序 ----------
+  console.log('\n=== I2. 分类排序 ===');
+  const ca = await call('POST', '/admin/categories', { name: '排序测试A', sort: 900 }, at);
+  const cb = await call('POST', '/admin/categories', { name: '排序测试B', sort: 901 }, at);
+  eq(ca.status, 201, '[准备] 建分类 A');
+  eq(cb.status, 201, '[准备] 建分类 B');
+  const catIdA = ca.json.data.id;
+  const catIdB = cb.json.data.id;
+
+  const catOrder = async () => {
+    const r = await call('GET', '/categories');
+    return (r.json.data || []).map((c) => c.id);
+  };
+  const catOrderBefore = await catOrder();
+  ok(catOrderBefore.indexOf(catIdA) < catOrderBefore.indexOf(catIdB), '初始顺序 A 在 B 之前');
+
+  eq((await call('POST', '/admin/categories/' + catIdA + '/move', { direction: 'down' }, at)).status, 200, 'A 下移成功');
+  const catOrderAfter = await catOrder();
+  ok(catOrderAfter.indexOf(catIdB) < catOrderAfter.indexOf(catIdA), '下移后 B 到 A 之前');
+
+  // 复原：A 现在排在 B 后面，把 A 上移一位即可回到原序
+  eq((await call('POST', '/admin/categories/' + catIdA + '/move', { direction: 'up' }, at)).status, 200, 'A 上移成功');
+  const catOrderBack = await catOrder();
+  ok(catOrderBack.indexOf(catIdA) < catOrderBack.indexOf(catIdB), 'A 上移后恢复 A 在 B 之前');
+
+  // 边界：整个列表第一项继续上移，应返回 moved:false
+  const firstCat = catOrderBack[0];
+  const edgeMove = await call('POST', '/admin/categories/' + firstCat + '/move', { direction: 'up' }, at);
+  eq(edgeMove.status, 200, '第一项上移不报错');
+  eq(edgeMove.json.data.moved, false, '第一项上移返回 moved=false');
+
+  // 置底：A 应该在最后一个
+  eq((await call('POST', '/admin/categories/' + catIdA + '/move-end', undefined, at)).status, 200, 'A 置底成功');
+  const catOrderEnd = await catOrder();
+  eq(catOrderEnd[catOrderEnd.length - 1], catIdA, 'A 现在是最后一个分类');
+  // 移回原位，避免污染本地库顺序
+  await call('POST', '/admin/categories/' + catIdA + '/move', { direction: 'up' }, at);
+
+  eq((await call('POST', '/admin/categories/' + catIdA + '/move', { direction: 'left' }, at)).status, 400, '非法方向被拒');
+  eq((await call('POST', '/admin/categories/999999/move', { direction: 'up' }, at)).status, 404, '不存在的分类 404');
+  eq((await call('POST', '/admin/categories/' + catIdA + '/move', { direction: 'up' })).status, 401, '未登录不能调整分类顺序');
+
+  await call('DELETE', '/admin/categories/' + catIdA, undefined, at);
+  await call('DELETE', '/admin/categories/' + catIdB, undefined, at);
+
   // ---------- J. 上传 ----------
   console.log('\n=== J. 图片上传 ===');
   eq((await call('POST', '/admin/upload', undefined)).status, 401, '无 token 不能上传');

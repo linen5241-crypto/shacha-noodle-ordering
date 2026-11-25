@@ -23,6 +23,9 @@ Page({
     minOrderAmount: '',
     deliveryFee: '',
     savingStore: false,
+    // 分类顺序（顾客端左侧分类栏的顺序）
+    cats: [],
+    movingCat: false,
     // 新单推送
     notify: { webhook: '', pushplus: '', configured: false, source: '' },
     notifySaving: false,
@@ -119,6 +122,7 @@ Page({
         deliveryFee: s.deliveryFee == null ? '' : String(s.deliveryFee),
         loading: false
       });
+      this.loadCats();
     });
   },
 
@@ -159,6 +163,43 @@ Page({
         this.setData({ savingStore: false });
         wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' });
       });
+  },
+
+  /** 分类列表（顺序即顾客端左侧栏顺序） */
+  loadCats() {
+    return merchant.listCategories()
+      .then((list) => this.setData({ cats: list || [] }))
+      .catch(() => this.setData({ cats: [] }));
+  },
+
+  moveCat(e) {
+    if (this.data.movingCat) return;
+    const id = Number(e.currentTarget.dataset.id);
+    const dir = e.currentTarget.dataset.dir;
+    if (!id || !dir) return;
+    this.setData({ movingCat: true });
+    merchant.moveCategory(id, dir)
+      .then((res) => {
+        const moved = res && res.moved !== false;
+        if (!moved) wx.showToast({ title: (res && res.reason) || '已到边界', icon: 'none' });
+        return this.loadCats();
+      })
+      .catch((err) => wx.showToast({ title: (err && err.message) || '调整失败', icon: 'none' }))
+      .then(() => this.setData({ movingCat: false }), () => this.setData({ movingCat: false }));
+  },
+
+  moveCatEnd(e) {
+    if (this.data.movingCat) return;
+    const id = Number(e.currentTarget.dataset.id);
+    if (!id) return;
+    this.setData({ movingCat: true });
+    merchant.moveCategoryToEnd(id)
+      .then(() => {
+        wx.showToast({ title: '已移到底部', icon: 'none' });
+        return this.loadCats();
+      })
+      .catch((err) => wx.showToast({ title: (err && err.message) || '调整失败', icon: 'none' }))
+      .then(() => this.setData({ movingCat: false }), () => this.setData({ movingCat: false }));
   },
 
   // ---------- 首页轮播图 ----------

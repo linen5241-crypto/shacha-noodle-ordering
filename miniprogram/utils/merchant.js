@@ -93,6 +93,8 @@ const merchant = {
   moveDish: (id, direction) => request('POST', '/admin/dishes/' + id + '/move', { direction }),
   deleteDish: (id) => request('DELETE', '/admin/dishes/' + id),
   createCategory: (name) => request('POST', '/admin/categories', { name }),
+  moveCategory: (id, direction) => request('POST', '/admin/categories/' + id + '/move', { direction }),
+  moveCategoryToEnd: (id) => request('POST', '/admin/categories/' + id + '/move-end'),
 
   // ---- 门店设置 ----
   setPayment: (paymentQr, paymentTip) => request('PUT', '/admin/store/payment', { paymentQr, paymentTip }),

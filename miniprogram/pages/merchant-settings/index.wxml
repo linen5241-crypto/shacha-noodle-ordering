@@ -37,6 +37,25 @@
     <text class="ms-row-hint" wx:if="{{savingBanners}}">保存中…</text>
   </view>
 
+  <!-- 分类顺序 -->
+  <view class="ms-card">
+    <view class="ms-card-title">分类顺序</view>
+    <text class="ms-row-hint">顾客点单页左侧那一列就是按这个顺序显示。常用分类放上面，饮品这类放最后。</text>
+    <view class="ms-cats">
+      <view class="ms-cat-row" wx:for="{{cats}}" wx:key="id">
+        <text class="ms-cat-idx">{{index + 1}}</text>
+        <text class="ms-cat-name">{{item.name}}</text>
+        <text class="ms-cat-count">{{item.dishCount || 0}} 道</text>
+        <view class="ms-cat-ops">
+          <text class="ms-cat-btn" data-id="{{item.id}}" data-dir="up" bindtap="moveCat">↑</text>
+          <text class="ms-cat-btn" data-id="{{item.id}}" data-dir="down" bindtap="moveCat">↓</text>
+          <text class="ms-cat-btn" data-id="{{item.id}}" bindtap="moveCatEnd">置底</text>
+        </view>
+      </view>
+      <text wx:if="{{!cats.length}}" class="ms-row-hint">还没有分类</text>
+    </view>
+  </view>
+
   <!-- 营业与配送 -->
   <view class="ms-card">
     <view class="ms-card-title">营业与配送</view>
