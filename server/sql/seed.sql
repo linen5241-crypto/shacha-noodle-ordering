@@ -34,7 +34,7 @@ ON DUPLICATE KEY UPDATE
   category_id=VALUES(category_id), specs=VALUES(specs), status=VALUES(status);
 
 INSERT INTO admins (username, password_hash, phone, name)
-VALUES ('admin', '$2a$10$D7l9jniKJikDg8wmqM4/8.tQEgbHnAxTEh6Eu3HpyxZqIyiR50jsW', '17606015720', '店主')
+VALUES ('admin', '$2a$10$D7l9jniKJikDg8wmqM4/8.tQEgbHnAxTEh6Eu3HpyxZqIyiR50jsW', '13800000000', '店主')
 -- 注意：ON DUPLICATE 里**故意不更新 password_hash**。
 -- 部署脚本每次都会跑 initDb，如果这里回写密码，改过的后台密码会被重置回 admin123。
 -- 改密码用：node scripts/set-admin-password.js admin '新密码'

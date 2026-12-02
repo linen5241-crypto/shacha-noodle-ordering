@@ -21,7 +21,7 @@ const path = require('path');
 const WS = 'ws://127.0.0.1:' + (process.env.AUTO_PORT || '9420');
 const SHOTS = path.join(__dirname, 'shots');
 const PHONE = '13700001234';
-const MERCHANT_PHONE = '17606015720';
+// 商家测试账号手机号：用环境变量传入，仓库里不放真实号码\nconst MERCHANT_PHONE = process.env.MERCHANT_PHONE || '13800138000';
 const MERCHANT_PW = 'admin123';
 
 let pass = 0, fail = 0;
